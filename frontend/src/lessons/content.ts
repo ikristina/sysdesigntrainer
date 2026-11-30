@@ -16,6 +16,7 @@ export type Success = {
   max_backlog?: number    // most requests/messages waiting in any one block
   max_stale_pct?: number  // most user reads allowed to come from a copy that may lag (0 = strongly consistent reads)
   needs_fanout?: boolean  // the design must fan out somewhere (an edge marked fan-out carries traffic)
+  fits_disk?: boolean     // some store has its disk check on (Days on disk > 0), and every such store's data fits
 }
 export type Requirements = { requirements: string[]; traffic: Traffic & { rps: number; read_ratio: number }; success: Success }
 export type Variant = Requirements & { id: string; twist?: string }
@@ -129,6 +130,11 @@ export function checks({ global: g, metrics }: Pick<SimState, 'global' | 'metric
   if (s.max_stale_pct != null) {
     list.push({ label: s.max_stale_pct === 0 ? 'no stale reads (no cache or replica on the read path)' : `stale reads under ${s.max_stale_pct}%`,
       ok: g.stalePct <= s.max_stale_pct + 1e-9 })
+  }
+  if (s.fits_disk) {
+    const disks = Object.values(metrics).flatMap((m) => (m.disk === undefined ? [] : [m.disk]))
+    list.push({ label: disks.length ? 'data fits on disk' : 'data fits on disk (set Days on disk on the store)',
+      ok: disks.length > 0 && Math.max(...disks) <= 1 })
   }
   if (s.needs_fanout) list.push({ label: 'an edge fans out (× followers or × following)', ok: g.fanoutRps > 0 })
   return list

@@ -17,4 +17,10 @@ Entry format (append, newest last):
 - sim does: sizes and prices stores for throughput only. 3 Cassandra nodes (~$0.52/hr) pass, because nothing counts bytes on disk.
 - real system: 6k writes/s × 500 B is ~300 GB/day. With a 30-day TTL and RF 3 that's ~27 TB of live data, and ~36 TB on disk: expired data stays a tombstone for `gc_grace_seconds` (10 days by default) before compaction frees it. That's ~40+ nodes at ~1 TB each, or ~80 of the i4i.large the preset prices (~468 GB local SSD, unverified). Either way ~$10–15/hr for Cassandra alone, well over the budget. Without a TTL it's 360 TB/year.
 - suggest: lesson change: say in the requirements that the budget covers serving capacity only, and ask for the storage estimate and real node count as a written answer (estimation step) | capability: a `disk_gb` param per store node plus a storage-growth estimate (writes/s × record size × retention × RF) that turns the node red when the data doesn't fit.
-- done 2026-11-30: wide-column blocks have `record_kb`, `retention_days` (0 = off) and `disk_gb` (`sim/handlers/store.ts`), and the write-heavy requirements say the budget covers serving only. Not a pass/fail check, so the budget still passes with 3 nodes.
+- done 2026-11-30: wide-column blocks have `record_kb`, `retention_days` (0 = off) and `disk_gb` (`sim/handlers/store.ts`), and the write-heavy requirements say the budget covers serving only. Since then the write-heavy variant checks `fits_disk` with the budget raised to $16/hr.
+
+## url-shortener: managed stores fail the disk check
+- twist: none. The write-heavy variant's `fits_disk` check.
+- sim does: only wide-column blocks have a disk check. A design on the DynamoDB preset (a valid answer: managed storage, TTL deletes) fails "data fits on disk", and its storage isn't priced.
+- real system: DynamoDB stores any amount and bills per GB-month. 31 TB is a real cost, the same order as the Cassandra nodes.
+- suggest: capability: a storage price per GB-month on managed stores (DynamoDB, S3) added to cost/hr from the same writes/s × record size × days estimate, and the `fits_disk` check passing for them.

@@ -39,6 +39,7 @@ export type NodeMetrics = {
   hit?: number       // cache: effective hit ratio right now (0-1)
   stale?: number     // reads/s answered from a copy that may lag the primary (cache hits, read replicas)
   redelivered?: number // queue/stream: messages/s that consumers failed on and that went back to be read again
+  disk?: number      // store with a disk check: data it would hold ÷ its disk (> 1 = doesn't fit)
 }
 
 /** What one tick of a handler gets. */

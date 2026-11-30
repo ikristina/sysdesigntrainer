@@ -180,10 +180,16 @@ describe('lessons match the simulator', () => {
     expect(passes(chatOf(n('db', 'cockroachdb', { replicas: 18 })), v)).toBe(false)
   })
 
-  it('url-shortener write-heavy: SQL + cache fails, KV passes', () => {
+  it('url-shortener write-heavy: SQL fails; Cassandra passes only when sized for disk, within budget', () => {
     const v = variant('url-shortener', 'write-heavy')
     expect(passes(chain(n('c', 'client'), n('api', 'service', { replicas: 16 }), n('k', 'cache', { hit_ratio: 0.9 }), n('db', 'sql_db', { read_replicas: 2 })), v)).toBe(false)
-    expect(passes(chain(n('c', 'client'), n('api', 'service', { replicas: 16 }), n('db', 'kv')), v)).toBe(true)
+    expect(passes(chain(n('c', 'client'), n('api', 'service', { replicas: 16 }), n('db', 'kv')), v)).toBe(false) // no disk sizing
+    // 6k writes/s × 0.5 KB × 40 days × 3 copies = 31.1 TB; 468 GB per node.
+    const cass = (nodes: number) => chain(n('c', 'client'), n('api', 'service', { replicas: 16 }),
+      n('db', 'cassandra', { replicas: nodes, record_kb: 0.5, retention_days: 40 }))
+    expect(passes(cass(3), v)).toBe(false)   // enough for writes/s, 1.4 TB of disk
+    expect(passes(cass(75), v)).toBe(true)   // 35 TB, $14.50/hr
+    expect(passes(cass(100), v)).toBe(false) // $18.80/hr
   })
 
   it('url-shortener write-heavy twist: the batch backlog check goes red until workers keep up', () => {

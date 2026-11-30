@@ -15,7 +15,8 @@ export const store: Handler = (input) => {
   const nodes = num(p.replicas, 1)
   const needGb = (input.inbound.write * num(p.record_kb, 1) * 1e3 * days * 86_400 * Math.min(3, nodes)) / 1e9
   const haveGb = nodes * num(p.disk_gb, Infinity)
-  r.metrics.rho = Math.max(r.metrics.rho, needGb / haveGb)
+  r.metrics.disk = needGb / haveGb
+  r.metrics.rho = Math.max(r.metrics.rho, r.metrics.disk)
   r.metrics.note = `disk ${fmtGb(needGb)} of ${fmtGb(haveGb)}`
   return r
 }

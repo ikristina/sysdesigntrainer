@@ -15,9 +15,9 @@
     },
     {
       "id": "write-heavy",
-      "requirements": ["A partner bulk-creates links: 60% writes", "10k rps peak", "p99 < 250 ms", "errors < 0.1%", "batch backlog < 10k messages (about a second of work)", "cost < $3.50/hr (serving only: size the disk separately, e.g. Days on disk on a wide-column store)"],
+      "requirements": ["A partner bulk-creates links: 60% writes", "10k rps peak", "p99 < 250 ms", "errors < 0.1%", "batch backlog < 10k messages (about a second of work)", "links are ~500 B and expire after 30 days: the data must fit on disk (on a Cassandra block, set Record size and Days on disk)", "cost < $16/hr, storage included"],
       "traffic": { "rps": 10000, "read_ratio": 0.4 },
-      "success": { "p99_ms": 250, "error_pct": 0.1, "max_cost_hr": 3.5, "max_backlog": 10000 },
+      "success": { "p99_ms": 250, "error_pct": 0.1, "max_cost_hr": 16, "max_backlog": 10000, "fits_disk": true },
       "twist": "The partner doubles their import rate: 20k rps at the same mix. Apply with set_traffic(rps=20000)."
     }
   ],
@@ -25,9 +25,9 @@
   "hints": [
     "At the variant's traffic, which block hits its limit first? Run it and check the saturation list.",
     "Reads and writes scale differently. Caches and read replicas only take reads off the database.",
-    "Read-heavy: a cache in front of the database, and enough service replicas for 10k rps. Write-heavy: a store that spreads writes over nodes (NoSQL / KV) instead of one SQL primary."
+    "Read-heavy: a cache in front of the database, and enough service replicas for 10k rps. Write-heavy: a store that spreads writes over nodes (NoSQL / KV) instead of one SQL primary, with enough nodes for the data on disk, not just for writes/s."
   ],
   "steps": ["requirements", "estimation", "api_and_data_model", "design", "load_test", "twist", "postmortem"],
   "explainers": ["caching-basics", "replication-lag"],
-  "_notes": "Service 1k rps/replica at 20 ms; with the cache in place, 11 replicas (rho 0.9) is the fewest that pass (p99 ~54 ms); 10 give ~480 ms. 16 (rho 0.63, $1.60) leave headroom for spikes: p99 ~30 ms. SQL primary 5k rps ($0.50). Read-heavy: 9.9k reads overload one DB; a cache (hit 0.9 x read share 0.99 with invalidate) leaves ~1.1k reads + 100 writes. ~$2.25/hr. Write-heavy: 6k writes/s > one primary's 5k; cache and replicas don't help. KV 3 x 10k = 30k ops/s ($0.90): ~$2.50/hr. Over-provisioning (30 service replicas + 5 read replicas) breaks the cost limit. Checked in frontend/src/lessons/content.test.ts."
+  "_notes": "Service 1k rps/replica at 20 ms; with the cache in place, 11 replicas (rho 0.9) is the fewest that pass (p99 ~54 ms); 10 give ~480 ms. 16 (rho 0.63, $1.60) leave headroom for spikes: p99 ~30 ms. SQL primary 5k rps ($0.50). Read-heavy: 9.9k reads overload one DB; a cache (hit 0.9 x read share 0.99 with invalidate) leaves ~1.1k reads + 100 writes. ~$2.25/hr. Write-heavy: 6k writes/s > one primary's 5k; cache and replicas don't help. Throughput needs only 3 Cassandra nodes, but disk decides: 6k writes/s x 0.5 KB x 40 days (30-day TTL + 10-day gc_grace) x 3 copies = 31.1 TB (86,400 s/day), so 67 x 468 GB nodes at the least (~$13.90/hr with CDN, gateway, 6 services, Kafka, 9 workers), ~75 for headroom (~$15.30). Twist at 20k: workers lag (backlog check) and the disk needs 62 TB; doubling nodes is ~$26/hr, over budget, so the in-budget fix is a shorter TTL (Days on disk 20) plus 16 workers / 32 partitions (~$14.30 at 67 nodes). Over-provisioning (30 service replicas + 5 read replicas) breaks the cost limit. Checked in frontend/src/lessons/content.test.ts."
 }
