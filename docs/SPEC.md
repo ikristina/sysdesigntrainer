@@ -32,11 +32,11 @@ Each block = registry entry: `type`, `label`, `category`, `params` (with default
 
 Initial set:
 - Edge: client, DNS, CDN
-- Traffic: load balancer, API gateway (rate limit param)
-- Compute: service, worker, serverless function
-- Data: SQL DB (primary + read replicas), NoSQL/KV, wide-column, graph DB, search index, vector DB, blob storage
+- Traffic: load balancer, API gateway (rate limit param), WebSocket gateway (open connections are the limit)
+- Compute: service, worker, serverless function, stream processor (windowed aggregation)
+- Data: SQL DB (primary + read replicas), NoSQL/KV, wide-column, graph DB, search index, vector DB, time-series DB (reads cost more than appends), blob storage
 - Cache: in-memory cache (hit ratio, TTL, eviction)
-- Async: queue, stream (partitions, consumers)
+- Async: queue, stream (partitions, consumers), pub/sub topic (a copy per subscriber, no buffer)
 - AI: LLM service (tokens/s, latency high, cost high), embedding service
 - Grouping: region, availability zone (visual containers, affect latency between them)
 

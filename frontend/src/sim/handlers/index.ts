@@ -10,8 +10,13 @@ import { queue } from './queue'
 import { service } from './service'
 import { sql } from './sql'
 import { stream } from './stream'
+import { pubsub } from './pubsub'
+import { connections } from './connections'
+import { windowed } from './window'
+import { tsdb } from './tsdb'
 
 export const handlers: Record<string, Handler> = {
   client, balancer, gateway, cache, sql, queue, stream, service, partitioned, consensus,
+  pubsub, connections, window: windowed, tsdb,
   kv: service, passthrough: service,
 }

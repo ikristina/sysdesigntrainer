@@ -158,6 +158,7 @@ frontend/
         common.ts         queueStep() (the queue model), latency formula, helpers
         index.ts          simBehavior name -> handler
         client.ts service.ts balancer.ts cache.ts sql.ts queue.ts stream.ts partitioned.ts consensus.ts
+                          pubsub.ts connections.ts window.ts tsdb.ts
     panels/
       Palette.tsx         left panel: draggable tiles grouped by category (generic tiles, then products), in the block's pastel fill
       ParamPanel.tsx      right column, bottom: param inputs with min/max validation; price, facts, sources.
@@ -342,6 +343,10 @@ What each behavior does:
 | `stream` | Stream | Each child is a consumer group that reads **every** message. A group can use at most `partitions` of its replicas, and each partition has one owner: spread over fewer replicas, some own one more partition and fall behind first. Failed messages are redelivered per group, like the queue. |
 | `partitioned` | DynamoDB preset | Like `kv`, but the hot-key share of reads and writes all lands on one partition. Above `partition_read_rps` / `partition_write_rps` that share is throttled (errors). |
 | `consensus` | CockroachDB preset | Like a service, but every write is done `replication_factor` times (each replica applies it) and waits for a quorum: +1 ms within a region, +70 ms when `regions` ≥ 3. |
+| `pubsub` | Pub/sub topic | Accepts up to its capacity and sends a full copy to **every** child. No buffer: a child that's down or full fails its copy and the publisher never knows. Put a queue per subscriber to keep messages. |
+| `connections` | WebSocket gateway | Open connections = λ ÷ `msgs_per_conn`. Above `replicas × connections`, the extra users' messages fail; the rest go through a service queue. ρ is the higher of connections and messages/s. |
+| `window` | Stream processor | A service that sends `keys ÷ window_s` writes/s to its children (one row per key per window), whatever comes in. |
+| `tsdb` | Time-series DB | Like a service, but each read uses `read_cost` writes' worth of capacity. Lower `read_cost` = reads served from rollups. |
 
 **Cache warmth** (cache behavior): a cache's hit ratio is `hit_ratio × warm`. A cache that restarts with `persistence: none` comes back empty (`warm = 0`); with `rdb` or `aof` it keeps its data. Losing nodes without `replication: replica` loses that share of the keys. Warmth climbs back with a 30 s time constant (an estimate).
 

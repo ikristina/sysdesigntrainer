@@ -19,6 +19,10 @@ import { blob } from './blob'
 import { cache } from './cache'
 import { queue } from './queue'
 import { stream } from './stream'
+import { pubsub } from './pubsub'
+import { ws_gateway } from './ws_gateway'
+import { stream_processor } from './stream_processor'
+import { tsdb } from './tsdb'
 import { llm } from './llm'
 import { embedding } from './embedding'
 import { region } from './region'
@@ -27,9 +31,9 @@ import { note } from './note'
 import { presets } from './presets'
 
 export const blocks: BlockDef[] = [
-  client, dns, cdn, load_balancer, api_gateway, service, worker, fn,
-  sql_db, kv, wide_column, graph_db, search, vector_db, blob,
-  cache, queue, stream, llm, embedding, region, az, note,
+  client, dns, cdn, load_balancer, api_gateway, ws_gateway, service, worker, fn, stream_processor,
+  sql_db, kv, wide_column, graph_db, search, vector_db, tsdb, blob,
+  cache, queue, stream, pubsub, llm, embedding, region, az, note,
   ...presets,
 ]
 

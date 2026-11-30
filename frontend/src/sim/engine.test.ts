@@ -367,3 +367,41 @@ describe('simulator', () => {
     expect(three.metrics.t.latencyMs - one.metrics.t.latencyMs).toBeCloseTo((CROSS_REGION_MS - 1) / 2)
   })
 })
+
+describe('phase 6 blocks', () => {
+  it('pub/sub: every subscriber gets a full copy; above capacity, publishes fail', () => {
+    const d = design([node('c', 'client', { retries: 0 }), node('t', 'pubsub'), node('a', 'queue'), node('b', 'queue')],
+      [['c', 't'], ['t', 'a'], ['t', 'b']])
+    const s = run(d, { rps: 1000 })
+    expect(s.metrics.a.lambda).toBeCloseTo(1000)
+    expect(s.metrics.b.lambda).toBeCloseTo(1000)
+    expect(run(d, { rps: 20_000 }).metrics.t.dropped).toBeCloseTo(10_000)
+    expect(run(d, { killed: ['t'] }).global.errorPct).toBeCloseTo(100)
+  })
+
+  it('WebSocket gateway: open connections are the limit, not messages/s', () => {
+    // 2 × 50k connections, 0.1 msg/s each: 10k msg/s = 100k connections (full), 12k msg/s = 120k (20k refused).
+    const d = design([node('c', 'client', { retries: 0 }), node('w', 'ws_gateway'), node('s', 'service', { replicas: 20 })], [['c', 'w'], ['w', 's']])
+    expect(run(d, { rps: 10_000 }).global.errorPct).toBeLessThan(1)
+    const over = run(d, { rps: 12_000 })
+    expect(over.metrics.w.rho).toBeCloseTo(1.2)
+    expect(over.global.errorPct).toBeCloseTo(100 / 6, 0)
+    expect(run(d, { killed: ['w'] }).global.errorPct).toBeCloseTo(100)
+  })
+
+  it('stream processor writes keys ÷ window rows/s, however many events come in', () => {
+    const d = design([node('c', 'client'), node('k', 'stream'), node('f', 'stream_processor', { keys: 6000, window_s: 60 }), node('db', 'sql_db')],
+      [['c', 'k'], ['k', 'f'], ['f', 'db']])
+    const s = run(d, { rps: 5000, readRatio: 0 })
+    expect(s.metrics.f.served).toBeCloseTo(5000)
+    expect(s.metrics.db.lambda).toBeCloseTo(100)
+    expect(run(d, { rps: 5000, killed: ['f'] }).metrics.db.lambda).toBe(0)
+  })
+
+  it('time-series DB: a read costs read_cost appends of capacity', () => {
+    const d = (read_cost: number) => design([node('c', 'client', { retries: 0 }), node('t', 'tsdb', { read_cost })], [['c', 't']])
+    // 3 × 100k = 300k units. 100k writes + 1k reads × 100 = 200k: fine. × 300 = 400k: saturated.
+    expect(run(d(100), { rps: 101_000, readRatio: 1000 / 101_000 }).metrics.t.rho).toBeCloseTo(2 / 3)
+    expect(run(d(300), { rps: 101_000, readRatio: 1000 / 101_000 }).metrics.t.rho).toBeCloseTo(4 / 3)
+  })
+})
