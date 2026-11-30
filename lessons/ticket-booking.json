@@ -1,0 +1,42 @@
+{
+  "id": "ticket-booking",
+  "title": "Ticket booking: hold the seat in memory, book it in the database",
+  "mode": "full",
+  "brief": "Design seat booking for concerts (Ticketmaster-style). Reads are people loading the seat map. Writes are of two kinds: a hold (pick a seat, it's yours for 10 minutes while you pay) and a booking (you paid, the seat is sold). Holds don't need to be durable: a lost hold just frees the seat. A booking must never be lost or double-sold. Most holds expire unpaid: about 9 in 10.",
+  "variants": [
+    {
+      "id": "club",
+      "requirements": [
+        "A 500-seat club: 3k rps, 70% seat-map reads (900 writes/s: holds and bookings)",
+        "p99 < 300 ms",
+        "errors < 0.1%",
+        "cost < $1.20/hr"
+      ],
+      "traffic": { "rps": 3000, "read_ratio": 0.7 },
+      "success": { "p99_ms": 300, "error_pct": 0.1, "max_cost_hr": 1.2 },
+      "twist": "The club gets a famous act and traffic goes ×5: spike(multiplier=5, seconds=20). Which block gives out first? Is that the moment to split holds from bookings?"
+    },
+    {
+      "id": "stadium",
+      "requirements": [
+        "A 60k-seat stadium on-sale: 40k rps, 50% reads",
+        "Writes: 18k holds/s and 2k bookings/s (9 in 10 holds never turn into a booking)",
+        "The seat map may be a few seconds stale; a booking may not",
+        "p99 < 300 ms, errors < 0.1%",
+        "cost < $6/hr"
+      ],
+      "traffic": { "rps": 40000, "read_ratio": 0.5 },
+      "success": { "p99_ms": 300, "error_pct": 0.1, "max_cost_hr": 6 },
+      "twist": "The hold store crashes: kill_node on it, then restore_node. Every hold in it is gone. What do the buyers in the middle of paying see? What would you change: a replica, persistence, or holds that can be rebuilt from the database?"
+    }
+  ],
+  "starter_graph": null,
+  "hints": [
+    "Of the 20k writes/s at the stadium, how many must survive a crash? Does a hold that's lost do any harm?",
+    "One SQL primary takes about 5k writes/s. Holds are short-lived and can be lost, so they can live somewhere in memory with a TTL. A gateway can send holds and bookings to different services: set Share % on its write connections.",
+    "Club: the simplest design (client, load balancer, a few services, one SQL DB) is enough; anything extra breaks the budget. Stadium: gateway (raise its rate limit) -> hold service (90% of writes) -> Redis; gateway -> booking API (reads + the other 10% of writes) -> cache for reads, SQL for writes. Size the services for what each one gets."
+  ],
+  "steps": ["requirements", "estimation", "api_and_data_model", "design", "load_test", "twist", "postmortem"],
+  "explainers": ["caching-basics"],
+  "_notes": "Club: client -> LB -> 4 services -> SQL: DB rho 0.6, p99 ~33 ms, $0.93. 3 services hit rho 1 (p99 ~500 ms). Adding a gateway, hold service, Redis and cache costs $1.42 (over budget). Stadium: LB -> 45 services -> SQL melts (20k writes, rho 9). Cache in front doesn't help writes (DB rho 6.8). CockroachDB 12 nodes still fails and costs $6.79. Intended: gateway (3 replicas, rate limit raised) -> hold service x20 (writes, share 90) -> Redis; gateway -> API x24 (reads + 10% of writes) -> cache 0.9 (reads) / SQL (writes): DB 2k reads + 2k writes = rho 0.8, p99 ~70-110 ms, ~$5.3. 30 + 30 services: $7.02, over budget. Killing Redis: hold service and gateway saturate with retries (67% errors). The sim has no TTL and no SET NX: in the postmortem ask how a hold is taken atomically (SET seat NX EX 600), how expiry frees it, and how the booking re-checks the hold inside the DB transaction so a seat is never sold twice. Checked in frontend/src/lessons/content.test.ts."
+}

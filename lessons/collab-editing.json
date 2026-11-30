@@ -1,0 +1,41 @@
+{
+  "id": "collab-editing",
+  "title": "Collaborative docs: count the connections, not just the messages",
+  "mode": "full",
+  "brief": "Design real-time collaborative editing (Google Docs-style). Every open doc holds a WebSocket so the server can push other people's edits within ~100 ms. Use the WebSocket gateway block: set its Messages / connection to what one user sends per second, and it works out how many connections are open. A doc service orders each doc's edits (OT or CRDT) and appends them to an ops log. In the sim, rps = messages/s that users send.",
+  "variants": [
+    {
+      "id": "editors",
+      "requirements": [
+        "100k people editing at once, each sends an edit every 2 s (0.5/s): 50k messages/s",
+        "Every edit goes to the ops log",
+        "p99 < 300 ms",
+        "errors < 0.1%",
+        "cost < $8/hr"
+      ],
+      "traffic": { "rps": 50000, "read_ratio": 0 },
+      "success": { "p99_ms": 300, "error_pct": 0.1, "max_cost_hr": 8 },
+      "twist": "One gateway server is redeployed: kill_replica on the gateway. Its users reconnect to the others. Does the rest have room for their connections and their messages?"
+    },
+    {
+      "id": "all-hands",
+      "requirements": [
+        "A company all-hands doc: 2M viewers watching live, a few people editing",
+        "Viewers only send a presence heartbeat every 100 s (0.01/s): 20k messages/s",
+        "p99 < 300 ms, errors < 0.1%",
+        "cost < $8/hr"
+      ],
+      "traffic": { "rps": 20000, "read_ratio": 0 },
+      "success": { "p99_ms": 300, "error_pct": 0.1, "max_cost_hr": 8 },
+      "twist": "Each edit must now reach all 2M viewers. How many pushes per second is one edit per second? Where does that fan-out happen, and what would you batch?"
+    }
+  ],
+  "starter_graph": null,
+  "hints": [
+    "How many connections are open in each variant? What runs out first on a gateway server: messages/s or open connections?",
+    "Connections = messages/s ÷ messages per user per second. A gateway server holds about 50k connections and handles about 10k messages/s; size it for whichever needs more servers. The ops log takes about 1k messages/s per partition.",
+    "Editors: 100k connections but 50k messages/s, so the messages decide: 6 gateway servers -> ~55 doc services -> a stream with ~55 partitions. All-hands: 20k messages/s but 2M connections, so the connections decide: ~42 gateway servers -> ~22 services."
+  ],
+  "steps": ["requirements", "estimation", "api_and_data_model", "design", "load_test", "twist", "postmortem"],
+  "_notes": "Editors: gateway x6 (msgs/conn 0.5) -> 55 services -> stream 55 partitions: gateway rho 0.83, p99 ~67 ms, $6.30. Sized for connections only (2 servers): 66% errors. Msgs/conn left at the default 0.1: the gateway thinks 500k users are online, 40% errors. 40 partitions: the log saturates. 80 services: $8.80, over budget. All-hands: the editors' 6 servers refuse 85% of viewers (rho 12.8). 42 servers (msgs/conn 0.01) -> 22 services: p99 ~55 ms, $6.40; 40 servers is exactly full. 60 servers: $8.20, over budget. A load balancer with plain HTTP also passes the editors checks, but it can't push edits back: challenge it. The sim doesn't model the server pushing edits out to the other people on the doc; cover that in the twist and postmortem (route a doc's users to one server, or a pub/sub per doc between gateways). Checked in frontend/src/lessons/content.test.ts."
+}

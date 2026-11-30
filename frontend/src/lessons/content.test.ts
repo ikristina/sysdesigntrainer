@@ -32,11 +32,11 @@ const chain = (...nodes: SavedNode[]): Design => ({
 describe('content files', () => {
   it('found the files', () => {
     expect(lessons.map((l) => l.id)).toEqual([
-      'ad-click-aggregation', 'agent-backend', 'bank-aggregator', 'chat', 'consumer-lag', 'doc-pipeline',
+      'ad-click-aggregation', 'agent-backend', 'bank-aggregator', 'chat', 'collab-editing', 'consumer-lag', 'doc-pipeline',
       'driver-locations', 'edge-rate-limiter', 'file-sync', 'flash-sale', 'hot-key', 'job-scheduler',
       'kv-store', 'leaderboard', 'ledger', 'llm-cost',
-      'llm-gateway', 'metrics-ingest', 'news-feed', 'p99-fix', 'payments', 'rag-search', 'rate-limiter',
-      'reddit-place', 'retry-storm', 'typeahead', 'url-shortener', 'video-platform', 'web-crawler',
+      'llm-gateway', 'metrics-ingest', 'news-feed', 'notifications', 'p99-fix', 'payments', 'proximity-search', 'rag-search', 'rate-limiter',
+      'reddit-place', 'retry-storm', 'ticket-booking', 'typeahead', 'url-shortener', 'video-platform', 'web-crawler',
       'webhooks', 'welcome-emails',
     ])
     expect(explainers.map((e) => e.id)).toEqual(['caching-basics', 'load-balancing', 'replication-lag'])
@@ -362,6 +362,77 @@ describe('classic-design lessons match the simulator', () => {
     expect(passes(q(n('q', 'kafka', { partitions: 12 }), 65, 15), bf)).toBe(false) // 12 readers
     expect(passes(q(n('q', 'kafka', { partitions: 66 }), 66, 15), bf)).toBe(true)
     expect(passes(q(n('q', 'kafka', { partitions: 100 }), 100, 15), bf)).toBe(false) // over budget
+  })
+
+  it('ticket-booking: one SQL DB for a club; a stadium puts holds in memory and only bookings in SQL', () => {
+    const naive = (api: number) => chain(n('c', 'client'), n('lb', 'load_balancer'), n('api', 'service', { replicas: api }), n('db', 'sql_db'))
+    const split = (api: number, hold: number) => graphOf([n('c', 'client'), n('gw', 'api_gateway', { replicas: 3, rate_limit_rps: 1e6 }),
+      n('api', 'service', { replicas: api }), n('k', 'cache', { hit_ratio: 0.9 }), n('db', 'sql_db'), n('hs', 'service', { replicas: hold }), n('r', 'redis')],
+    [['c', 'gw'], ['gw', 'api'], ['gw', 'hs', { carries: 'write', share: 90 }], ['api', 'k', { carries: 'read' }], ['api', 'db', { carries: 'write' }], ['k', 'db'], ['hs', 'r']])
+    const club = variant('ticket-booking', 'club')
+    expect(passes(naive(4), club)).toBe(true)
+    expect(passes(naive(3), club)).toBe(false)
+    expect(passes(split(3, 2), club)).toBe(false) // over budget
+    const stadium = variant('ticket-booking', 'stadium')
+    expect(passes(naive(45), stadium)).toBe(false)
+    expect(passes(chain(n('c', 'client'), n('lb', 'load_balancer'), n('api', 'service', { replicas: 44 }), n('k', 'cache', { hit_ratio: 0.9 }), n('db', 'cockroachdb', { replicas: 12 })), stadium)).toBe(false)
+    expect(passes(split(24, 20), stadium)).toBe(true)
+    expect(passes(split(30, 30), stadium)).toBe(false) // over budget
+  })
+
+  it('notifications: a topic and a queue per channel; the blast needs a log read by three consumer groups', () => {
+    const ch = ['push', 'email', 'sms']
+    const prov = () => ch.map((x, i) => n(x, 'service', { replicas: 1, capacity_rps: 1e5, base_latency_ms: [100, 300, 800][i], timeout_ms: 30000 }))
+    const per = (x: string, from: string, mid?: string): EdgeSpec[] => mid ? [[from, mid], [mid, `w${x}`], [`w${x}`, x]] : [[from, `w${x}`], [`w${x}`, x]]
+    const fan = (api: number, w: number) => graphOf([n('c', 'client'), n('api', 'service', { replicas: api }), n('t', 'pubsub'),
+      ...ch.map((x) => n(`q${x}`, 'queue')), ...ch.map((x) => n(`w${x}`, 'worker', { replicas: w })), ...prov()],
+    [['c', 'api'], ['api', 't'], ...ch.flatMap((x) => per(x, 't', `q${x}`))])
+    const direct = (qt: string) => graphOf([n('c', 'client'), n('api', 'service', { replicas: 15 }),
+      ...ch.map((x) => n(`q${x}`, qt)), ...ch.map((x) => n(`w${x}`, 'worker', { replicas: 65 })), ...prov()],
+    [['c', 'api'], ...ch.flatMap((x) => per(x, 'api', `q${x}`))])
+    const log = (w: number, partitions: number) => graphOf([n('c', 'client'), n('api', 'service', { replicas: 15 }), n('k', 'stream', { partitions }),
+      ...ch.map((x) => n(`w${x}`, 'worker', { replicas: w })), ...prov()],
+    [['c', 'api'], ['api', 'k'], ...ch.flatMap((x) => per(x, 'k'))])
+    const tx = variant('notifications', 'transactional')
+    expect(passes(graphOf([n('c', 'client'), n('api', 'service', { replicas: 3, timeout_ms: 30000 }), ...prov()], ch.map((x) => ['api', x] as EdgeSpec).concat([['c', 'api']])), tx)).toBe(false)
+    expect(passes(fan(2, 6), tx)).toBe(true)
+    expect(passes(fan(2, 12), tx)).toBe(false) // over budget
+    const blast = variant('notifications', 'blast')
+    expect(passes(fan(15, 65), blast)).toBe(false) // the topic takes 10k/s
+    expect(passes(direct('queue'), blast)).toBe(false) // 3k/s per queue
+    expect(passes(direct('sqs'), blast)).toBe(false) // request pricing
+    expect(passes(log(65, 12), blast)).toBe(false) // 12 readers per group
+    expect(passes(log(65, 65), blast)).toBe(true)
+    expect(passes(log(80, 80), blast)).toBe(false) // over budget
+  })
+
+  it('proximity-search: cache by cell when results may be stale; scale the index when they must be current', () => {
+    const geo = (api: number, idx: number, hit?: number) => chain(n('c', 'client'), n('lb', 'load_balancer'), n('api', 'service', { replicas: api }),
+      ...(hit ? [n('k', 'cache', { hit_ratio: hit, write_mode: 'write-through' })] : []), n('s', 'search', { replicas: idx }))
+    const city = variant('proximity-search', 'city-guide')
+    expect(passes(chain(n('c', 'client'), n('lb', 'load_balancer'), n('api', 'service', { replicas: 22 }), n('db', 'sql_db', { read_replicas: 3 })), city)).toBe(false)
+    expect(passes(geo(22, 11), city)).toBe(false) // over budget
+    expect(passes(geo(22, 2, 0.9), city)).toBe(true)
+    expect(passes(geo(22, 3, 0.9), city)).toBe(false) // over budget
+    const now = variant('proximity-search', 'open-now')
+    expect(passes(geo(9, 2, 0.9), now)).toBe(false) // stale
+    expect(passes(geo(9, 5), now)).toBe(true)
+    expect(passes(geo(9, 9), now)).toBe(false) // over budget
+  })
+
+  it('collab-editing: editors run out of messages/s, all-hands viewers run out of connections', () => {
+    const doc = (ws: number, perConn: number, svc: number, partitions?: number) => chain(n('c', 'client'), n('ws', 'ws_gateway', { replicas: ws, msgs_per_conn: perConn }),
+      n('svc', 'service', { replicas: svc }), ...(partitions ? [n('log', 'stream', { partitions })] : []))
+    const editors = variant('collab-editing', 'editors')
+    expect(passes(doc(6, 0.1, 55, 55), editors)).toBe(false) // default msgs/conn: thinks 500k are online
+    expect(passes(doc(2, 0.5, 55, 55), editors)).toBe(false) // sized for connections only
+    expect(passes(doc(6, 0.5, 55, 40), editors)).toBe(false) // log too small
+    expect(passes(doc(6, 0.5, 55, 55), editors)).toBe(true)
+    expect(passes(doc(6, 0.5, 80, 55), editors)).toBe(false) // over budget
+    const allHands = variant('collab-editing', 'all-hands')
+    expect(passes(doc(6, 0.01, 22), allHands)).toBe(false)
+    expect(passes(doc(42, 0.01, 22), allHands)).toBe(true)
+    expect(passes(doc(60, 0.01, 22), allHands)).toBe(false) // over budget
   })
 
   it('ledger: one primary until it runs out of writes, then shards or CockroachDB', () => {

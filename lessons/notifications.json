@@ -1,0 +1,41 @@
+{
+  "id": "notifications",
+  "title": "Notification system: one event, three channels, nobody waits",
+  "mode": "full",
+  "brief": "Design a notification system. Your apps emit events (order shipped, new message); each event must go out on three channels: push, email and SMS, at least once. Model the providers as three Service blocks with capacity_rps 100000 and timeout_ms 30000, and base_latency_ms 100 (push), 300 (email) and 800 (SMS). A worker sends about 200 notifications/s. A Pub/sub topic takes up to 10k publishes/s.",
+  "variants": [
+    {
+      "id": "transactional",
+      "requirements": [
+        "1k events/s (writes), each to all three channels",
+        "Emitting an event p99 < 300 ms: the app must not wait on providers",
+        "errors < 0.1%",
+        "deliveries keep up: backlog under 1,000",
+        "cost < $3/hr"
+      ],
+      "traffic": { "rps": 1000, "read_ratio": 0 },
+      "success": { "p99_ms": 300, "error_pct": 0.1, "max_cost_hr": 3, "max_backlog": 1000 },
+      "twist": "The SMS provider goes down: kill_node on it for 30 s, then restore_node. Do push and email keep going out? With one shared queue and one worker pool, what happens to them, and how many duplicates do users get?"
+    },
+    {
+      "id": "blast",
+      "requirements": [
+        "A marketing campaign: 12k events/s, each to all three channels (36k sends/s)",
+        "Emitting p99 < 300 ms, errors < 0.1%",
+        "backlog under 1,000",
+        "cost < $22/hr"
+      ],
+      "traffic": { "rps": 12000, "read_ratio": 0 },
+      "success": { "p99_ms": 300, "error_pct": 0.1, "max_cost_hr": 22, "max_backlog": 1000 },
+      "twist": "Halfway through, marketing finds a typo and wants to resend the last 10 minutes to the email channel only. Which design lets you do that without touching push and SMS?"
+    }
+  ],
+  "starter_graph": null,
+  "hints": [
+    "Should the app that emits an event wait 800 ms for the SMS provider? And if SMS is down, should push wait for it too?",
+    "Put something between the app and the senders that keeps a copy of each event per channel. At 12k events/s: what's the topic's limit, a queue's intake limit, and what does a per-message price come to at 36k sends/s?",
+    "Transactional: app -> pub/sub topic -> one queue per channel -> a worker pool per channel -> that provider. Blast: a log with partitions, read by three consumer groups (one worker pool per channel; each group reads every event). How many partitions do 65 workers per group need?"
+  ],
+  "steps": ["requirements", "estimation", "api_and_data_model", "design", "load_test", "twist", "postmortem"],
+  "_notes": "Transactional: app x3 calling all three providers: p99 ~1.45 s, 3.8% errors. Topic -> 3 queues -> 3 x 6 workers: p99 ~49 ms, $2.50. 3 x 12 workers: $4.30, over budget. One queue + one pool of 6 workers calling all three also passes ($1.15); the twist shows the cost: kill SMS and that queue redelivers every event (push and email get duplicates, the backlog grows), while with a queue per channel only the SMS queue backs up. Blast: the topic rejects above 10k/s (31% errors); three generic queues each take 3k/s (99% errors); three SQS queues pass but cost ~$176/hr in requests. One stream with 65 partitions, three consumer groups of 65 workers, 15 app replicas: p99 ~39 ms, ~$21. 12 partitions: only 12 workers per group read, the backlog explodes. 80 workers per group: $26, over budget. Caveat: copies a queue drops behind a topic don't count as errors in the sim (the topic doesn't wait), which matches real life: they're lost silently. Postmortem: idempotency key per (event, channel) so redelivery doesn't double-send, per-user preferences and rate limits, a DLQ per channel, provider failover. Checked in frontend/src/lessons/content.test.ts."
+}
