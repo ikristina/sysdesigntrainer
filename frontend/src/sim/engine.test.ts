@@ -29,6 +29,12 @@ describe('simulator', () => {
     const off = run(d(0), { rps: 6000, readRatio: 0 })
     expect(off.metrics.db.note).toBeUndefined()
     expect(off.metrics.db.rho).toBeCloseTo(0.1) // 6k of 3 × 20k ops/s
+    // Copies = min(3, nodes): 100 writes/s × 0.5 KB × 10 days = 43.2 GB per copy.
+    const small = (replicas: number) => run(design([node('c', 'client'),
+      node('db', 'cassandra', { replicas, record_kb: 0.5, retention_days: 10 })], [['c', 'db']]), { rps: 100, readRatio: 0 }).metrics.db.note
+    expect(small(1)).toBe('disk 43 GB of 468 GB')
+    expect(small(2)).toBe('disk 86 GB of 936 GB')
+    expect(small(5)).toBe('disk 130 GB of 2.3 TB')
   })
 
   it('managed storage: DynamoDB with days kept never runs out of disk and bills per GB-month', () => {
@@ -88,7 +94,7 @@ describe('simulator', () => {
   it('a retry budget caps retries at a share of requests; the rest fail at once', () => {
     const storm = run(simple({}, { retries: 3 }), { rps: 3000, seconds: 10 })
     const budget = run(design([node('c', 'client', { retries: 3, retry_budget: '10%' }), node('s', 'service')], [['c', 's']]), { rps: 3000, seconds: 10 })
-    expect(budget.metrics.c.lambda).toBeLessThanOrEqual(3000 * 1.1 + 1)
+    expect(budget.metrics.c.lambda).toBeCloseTo(3300, -1) // 10% retries on top of 3000, not fewer
     expect(budget.metrics.c.lambda).toBeLessThan(storm.metrics.c.lambda)
   })
 
@@ -128,6 +134,7 @@ describe('simulator', () => {
     const inv = run(d('invalidate'), { readRatio: 0.5 })
     const wt = run(d('write-through'), { readRatio: 0.5 })
     expect(inv.metrics.db.lambda).toBeGreaterThan(wt.metrics.db.lambda)
+    expect(run(d('invalidate'), { readRatio: 0.9 }).metrics.cache.hit).toBeGreaterThan(inv.metrics.cache.hit!)
   })
 
   it('load balancer splits evenly and skips killed backends', () => {
@@ -258,7 +265,9 @@ describe('simulator', () => {
     const d = design(nodes, [['c', 's']])
     const s = run(d)
     expect(s.metrics.c.pathMs - s.metrics.s.pathMs).toBeCloseTo(CROSS_REGION_MS)
-    expect(run(d, { killed: ['west'] }).metrics.s.dropped).toBeGreaterThan(0)
+    const dead = run(d, { killed: ['west'] })
+    expect(dead.metrics.s.dropped).toBeGreaterThan(0)
+    expect(dead.global.errorPct).toBeCloseTo(100)
   })
 
   it('partitioned region: the load balancer routes around it; a direct call across fails', () => {
@@ -290,6 +299,7 @@ describe('simulator', () => {
 
     it('a restart with persistence none comes back cold, rdb/aof keep the keys', () => {
       expect(restart({ persistence: 'none' })).toBeLessThan(0.01)
+      expect(restart({ persistence: 'rdb' })).toBeCloseTo(0.9)
       expect(restart({ persistence: 'aof' })).toBeCloseTo(0.9)
     })
 
@@ -350,7 +360,7 @@ describe('simulator', () => {
     expect(s.global.fanoutRps).toBeCloseTo(100 * 49)
     d.edges[2].fanout = 'read'
     expect(step1({ following: 20 }).metrics.feeds.lambda).toBeCloseTo(900 * 20 + 100)
-    expect(step1({}).global.fanoutRps).toBeGreaterThan(0) // defaults: 100 following
+    expect(step1({}).global.fanoutRps).toBeCloseTo(900 * 99) // defaults: 100 following
   })
 
   it('stale reads: read replicas and cache hits count, the primary does not', () => {
@@ -419,6 +429,7 @@ describe('phase 6 blocks', () => {
     const s = run(d, { rps: 5000, readRatio: 0 })
     expect(s.metrics.f.served).toBeCloseTo(5000)
     expect(s.metrics.db.lambda).toBeCloseTo(100)
+    expect(run(d, { rps: 20000, readRatio: 0 }).metrics.db.lambda).toBeCloseTo(100) // 4× the events, same rows
     expect(run(d, { rps: 5000, killed: ['f'] }).metrics.db.lambda).toBe(0)
   })
 

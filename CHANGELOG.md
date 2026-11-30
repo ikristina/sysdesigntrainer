@@ -4,6 +4,9 @@ What's new in System Design Trainer, newest first. Full detail: `git log`.
 
 ## 2026-11-30
 
+- **Function block is priced like Lambda:** no idle cost, ~$1.03 per million requests (requests plus 1 GB × 50 ms of run time). The Cold start field is gone: the sim never used it.
+- **S3 prices storage:** set **Record size** and **Days on disk** and cost/hr adds $0.023 per GB-month. The file sync twist now has you set 4 MB chunks kept 30 days: storing them costs ~$1,000/hr, far more than the PUTs.
+- **Fewer dead fields:** cache TTL and Eviction and LLM Tokens/s are gone. The sim never read them; the cache's hit ratio stands in for TTL and eviction.
 - **Disk check on wide-column stores:** set **Record size** and **Days on disk** on a wide-column or Cassandra block and it shows how much data it would hold at the current write rate (3 copies) against its disk, and goes red when the data doesn't fit. Cassandra nodes come with 468 GB (an i4i.large). **DynamoDB** gets the same two fields: it never runs out of disk, but its storage is now priced ($0.25 per GB-month) in cost/hr.
 - **URL shortener, write-heavy:** two new checks. Batch backlog under 10k messages, so the 20k twist goes red when the batch workers fall behind instead of staying all green. And the data must fit on disk, with the budget raised from $3.50 to $16/hr to pay for the nodes: disk, not writes/s, now decides how many Cassandra nodes you need.
 - **Lessons by study order:** the lesson menu is grouped into 1 · Start here, 2 · Core and 3 · Deep cuts, with ✓ next to the ones you've passed. Each lesson shows its topics (caching, queues, consistency...). Put your own order in `solutions/my-order.json` (not committed).

@@ -21,6 +21,11 @@ const passes = (d: Design, v: Variant) => {
   const s = run(d, v.traffic.rps, v.traffic.read_ratio, [], 15, undefined, simTraffic(v.traffic))
   return checks(s, v.success).every((c) => c.ok)
 }
+// The labels of the checks a design fails: asserts it fails for the reason the lesson teaches.
+const fails = (d: Design, v: Variant) => {
+  const s = run(d, v.traffic.rps, v.traffic.read_ratio, [], 15, undefined, simTraffic(v.traffic))
+  return checks(s, v.success).filter((c) => !c.ok).map((c) => c.label)
+}
 const n = (id: string, type: string, params: Record<string, number | string> = {}): SavedNode =>
   ({ id, type, position: { x: 0, y: 0 }, params })
 const graphOf = (nodes: SavedNode[], edges: ([string, string] | [string, string, EdgeRoute])[]): Design =>
@@ -125,6 +130,19 @@ describe('explainers match the simulator', () => {
   })
 })
 
+describe('checks', () => {
+  it('fits_disk: off until a store reports disk, then the fullest store decides', () => {
+    const disk = (...ds: (number | undefined)[]) => {
+      const metrics = Object.fromEntries(ds.map((d, i) => [`s${i}`, { queue: 0, disk: d }]))
+      const c = checks({ global: initialSim().global, metrics } as unknown as SimState, { p99_ms: 1e9, error_pct: 100, max_cost_hr: 1e9, fits_disk: true })
+      return c.find((x) => x.label.startsWith('data fits'))!
+    }
+    expect(disk(undefined)).toEqual({ label: 'data fits on disk (set Days on disk on the store)', ok: false })
+    expect(disk(undefined, 0, 0.9).ok).toBe(true) // a managed store reports 0
+    expect(disk(0.5, 1.2).ok).toBe(false)
+  })
+})
+
 describe('lessons match the simulator', () => {
   const lesson = (id: string) => lessons.find((l) => l.id === id)!
   const variant = (l: string, v: string) => lesson(l).variants.find((x) => x.id === v)!
@@ -174,8 +192,9 @@ describe('lessons match the simulator', () => {
 
   it('chat dms: the cache and read replicas fail on stale reads, KV with 4 replicas passes', () => {
     const v = variant('chat', 'dms')
-    expect(passes(cached, v)).toBe(false)
-    expect(passes(chatOf(n('db', 'sql_db', { read_replicas: 5 })), v)).toBe(false)
+    const stale = 'no stale reads (no cache or replica on the read path)'
+    expect(fails(cached, v)).toEqual([stale])
+    expect(fails(chatOf(n('db', 'sql_db', { read_replicas: 5 })), v)).toContain(stale)
     expect(passes(kv4, v)).toBe(true)
     expect(passes(chatOf(n('db', 'cockroachdb', { replicas: 18 })), v)).toBe(false)
   })
@@ -187,18 +206,21 @@ describe('lessons match the simulator', () => {
     // 6k writes/s × 0.5 KB × 40 days × 3 copies = 31.1 TB; 468 GB per node.
     const cass = (nodes: number) => chain(n('c', 'client'), n('api', 'service', { replicas: 16 }),
       n('db', 'cassandra', { replicas: nodes, record_kb: 0.5, retention_days: 40 }))
-    expect(passes(cass(3), v)).toBe(false)   // enough for writes/s, 1.4 TB of disk
+    expect(fails(cass(3), v)).toEqual(['data fits on disk'])   // enough for writes/s, 1.4 TB of disk
+    expect(fails(cass(66), v)).toEqual(['data fits on disk'])  // 30.9 TB
+    expect(passes(cass(67), v)).toBe(true)  // 31.4 TB
     expect(passes(cass(75), v)).toBe(true)   // 35 TB, $14.50/hr
     expect(passes(cass(100), v)).toBe(false) // $18.80/hr
-    // DynamoDB on demand: storage fits (managed), but 6k writes/s × $0.625/M = $13.50/hr in requests breaks the budget.
+    // DynamoDB on demand: storage fits (managed), but $13.50 writes + $2.75 storage + $2.40 reads and services = $18.75/hr.
     const ddb = run(chain(n('c', 'client'), n('api', 'service', { replicas: 16 }), n('db', 'dynamodb', { record_kb: 0.5, retention_days: 31 })),
       v.traffic.rps, v.traffic.read_ratio, [], 15, undefined, simTraffic(v.traffic))
     const byLabel = Object.fromEntries(checks(ddb, v.success).map((c) => [c.label, c.ok]))
     expect(byLabel['data fits on disk']).toBe(true)
     expect(byLabel['cost under $16/hr']).toBe(false)
+    expect(ddb.global.costHr).toBeCloseTo(18.75, 1)
   })
 
-  it('url-shortener write-heavy twist: the batch backlog check goes red until workers keep up', () => {
+  it('url-shortener write-heavy twist: the batch backlog check goes red once the workers fall well behind', () => {
     const v = variant('url-shortener', 'write-heavy')
     // Reads to the service, writes through Kafka to workers at 1k/s each, 32 partitions.
     const batch = (workers: number) => graphOf([
@@ -212,6 +234,26 @@ describe('lessons match the simulator', () => {
     expect(backlogOk(8, 10_000)).toBe(true)   // 6k writes/s, 8k/s of workers
     expect(backlogOk(8, 20_000)).toBe(false)  // 12k/s against 8k/s: lag grows 4k a second
     expect(backlogOk(16, 20_000)).toBe(true)
+  })
+
+  it('url-shortener write-heavy end to end: 67 Cassandra nodes pass; at 20k a 20-day TTL and 16 workers keep it in budget', () => {
+    const v = variant('url-shortener', 'write-heavy')
+    const full = (o: { nodes?: number, workers: number, partitions: number, days: number }) => graphOf([
+      n('c', 'client'), n('cdn', 'cdn'), n('gw', 'api_gateway', { rate_limit_rps: 25_000 }), n('api', 'service', { replicas: 6 }),
+      n('kafka', 'stream', { partitions: o.partitions }), n('w', 'worker', { replicas: o.workers, capacity_rps: 1000 }),
+      n('db', 'cassandra', { replicas: o.nodes ?? 67, record_kb: 0.5, retention_days: o.days }),
+    ], [['c', 'cdn'], ['cdn', 'gw'], ['gw', 'api', { carries: 'read' }], ['gw', 'kafka', { carries: 'write' }], ['kafka', 'w'], ['api', 'db'], ['w', 'db']])
+    const at = (d: Design, rps: number) => {
+      const s = run(d, rps, v.traffic.read_ratio, [], 15, undefined, { ...simTraffic(v.traffic), rps })
+      return { fails: checks(s, v.success).filter((c) => !c.ok).map((c) => c.label), cost: s.global.costHr }
+    }
+    const before = { workers: 9, partitions: 16, days: 40 }
+    expect(at(full(before), 10_000)).toEqual({ fails: [], cost: expect.closeTo(13.37, 1) })
+    expect(at(full({ ...before, nodes: 75 }), 10_000)).toEqual({ fails: [], cost: expect.closeTo(14.77, 1) })
+    expect(at(full(before), 20_000).fails).toEqual(['backlog under 10,000', 'data fits on disk'])
+    // Doubling the nodes fixes the disk but not the budget; a 20-day TTL fixes the disk for free.
+    expect(at(full({ workers: 16, partitions: 32, days: 40, nodes: 134 }), 20_000).fails).toEqual(['cost under $16/hr'])
+    expect(at(full({ workers: 16, partitions: 32, days: 20 }), 20_000)).toEqual({ fails: [], cost: expect.closeTo(14.07, 1) })
   })
 
   it('p99-fix: the starter fails with p99 in seconds; a bigger pool fixes it within budget', () => {
@@ -740,7 +782,7 @@ describe('classic-design lessons match the simulator', () => {
     const start = graph(lesson('consumer-lag').starter_graph!)
     const steady = variant('consumer-lag', 'steady')
     expect(passes(start, steady)).toBe(false)
-    expect(passes(withParams(start, { consumers: { replicas: 24 } }), steady)).toBe(false)
+    expect(fails(withParams(start, { consumers: { replicas: 24 } }), steady)).toContain('backlog under 1,000') // 12 sit idle
     expect(passes(withParams(start, { orders: { partitions: 12 } }), steady)).toBe(true)
     expect(passes(withParams(start, { orders: { partitions: 30 }, consumers: { replicas: 30 } }), steady)).toBe(false) // over budget
     const growth = variant('consumer-lag', 'growth')
@@ -788,7 +830,8 @@ describe('classic-design lessons match the simulator', () => {
     const sharded = graphOf([n('c', 'client'), n('lb', 'load_balancer'), n('api', 'service', { replicas: 55 }), n('lb2', 'load_balancer'), ...blobs],
       [['c', 'lb'], ['lb', 'api'], ['api', 'lb2'], ...blobs.map((b): EdgeSpec => ['lb2', b.id])])
     expect(passes(chain(n('c', 'client'), n('api', 'service'), n('blob', 'blob')), viewers)).toBe(false)
-    expect(passes(origin(50), viewers)).toBe(false) // one blob store melts
+    expect(passes(origin(50), viewers)).toBe(false)
+    expect(run(origin(50), viewers.traffic.rps, viewers.traffic.read_ratio, [], 15, undefined, simTraffic(viewers.traffic)).metrics.blob.rho).toBeGreaterThan(1) // one blob store melts
     expect(passes(sharded, viewers)).toBe(false) // over budget
     expect(passes(origin(4, [n('cdn', 'cdn')]), viewers)).toBe(false)
     expect(passes(origin(5, [n('cdn', 'cdn')]), viewers)).toBe(false) // rho 1, misses p99
@@ -856,6 +899,12 @@ describe('classic-design lessons match the simulator', () => {
     const costAt = (rps: number) => run(direct(4, 's3'), rps, 0, [], 15, undefined, simTraffic({ ...uploads.traffic, rps })).global.costHr
     expect(costAt(3000)).toBeCloseTo(54.93, 1) // twist: S3 bills each PUT
     expect(costAt(1800)).toBeCloseTo(33.33, 1) // twist: 40% dedup
+    // Twist: a month of 4 MB chunks on S3 (3k/s × 4,096 KB × 30 days = 31.9 PB × $0.023/GB-month ÷ 730 h).
+    const kept = graphOf([...lbApi(4), n('db', 'sql_db'), n('blob', 's3', { record_kb: 4096, retention_days: 30 })],
+      [...fe, ['api', 'db'], ['c', 'blob', { carries: 'write' }]])
+    const keptAt = (rps: number) => run(kept, rps, 0, [], 15, undefined, simTraffic({ ...uploads.traffic, rps })).global.costHr
+    expect(keptAt(3000)).toBeCloseTo(54.93 + 1003.6, 0)
+    expect(keptAt(1800)).toBeCloseTo(33.33 + 602.2, 0)
 
     const sync = variant('file-sync', 'sync')
     const site = (api: number, ...back: SavedNode[]) => chain(...lbApi(api), ...back)

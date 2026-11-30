@@ -45,7 +45,7 @@ describe('block looks (docs/STYLE.md)', () => {
 
 describe('validateParam', () => {
   const replicas = registry.service.params.find((p) => p.key === 'replicas')!
-  const eviction = registry.cache.params.find((p) => p.key === 'eviction')!
+  const writeMode = registry.cache.params.find((p) => p.key === 'write_mode')!
 
   it('enforces min, max and whole numbers', () => {
     expect(validateParam(replicas, 3)).toBeNull()
@@ -56,7 +56,7 @@ describe('validateParam', () => {
   })
 
   it('enforces options', () => {
-    expect(validateParam(eviction, 'lfu')).toBeNull()
-    expect(validateParam(eviction, 'random')).toMatch(/one of/)
+    expect(validateParam(writeMode, 'write-through')).toBeNull()
+    expect(validateParam(writeMode, 'write-back')).toMatch(/one of/)
   })
 })

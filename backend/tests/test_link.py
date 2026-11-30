@@ -175,3 +175,5 @@ def test_lesson_notes_round_trip_on_disk(client, tmp_path, monkeypatch):
         assert (tmp_path / "url-shortener.md").read_text().startswith("# URL Shortener\n")
         ws.send_json({"type": "save_notes", "lesson": "../../etc/x", "title": "", "sections": sections})  # ignored
     assert [p.name for p in tmp_path.iterdir()] == ["url-shortener.md"]
+    with pytest.raises(ValueError):  # the write above lands outside tmp_path, so only this guard proves it's refused
+        solutions.path("../../etc/x")

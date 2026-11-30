@@ -24,4 +24,10 @@ Entry format (append, newest last):
 - sim does: only wide-column blocks have a disk check. A design on the DynamoDB preset (a valid answer: managed storage, TTL deletes) fails "data fits on disk", and its storage isn't priced.
 - real system: DynamoDB stores any amount and bills per GB-month. 31 TB is a real cost, the same order as the Cassandra nodes.
 - suggest: capability: a storage price per GB-month on managed stores (DynamoDB, S3) added to cost/hr from the same writes/s × record size × days estimate, and the `fits_disk` check passing for them.
-- done 2026-11-30 for DynamoDB (`storageCost`, $0.25/GB-month). It now fails the variant on request cost instead ($13.50/hr on demand for 6k writes/s): a provisioned-capacity mode (~$3.90/hr) isn't modeled.
+- done 2026-11-30 for DynamoDB (`storageCost`, $0.25/GB-month) and S3 ($0.023/GB-month, first tier). It now fails the variant on request cost instead ($13.50/hr on demand for 6k writes/s): a provisioned-capacity mode (~$3.90/hr) isn't modeled.
+
+## ad-click-aggregation: the raw-click archive isn't sized for disk
+- twist: none. The billing variant: "keep every raw click ... for 30 days".
+- sim does: no `fits_disk` check, so 3 wide-column archive nodes pass. Turning it on would push the answer the wrong way: the sim can't batch, so the only archive it can size is a row per click in Cassandra.
+- real system: at ~200 B a click (an estimate), 19.6k clicks/s × 30 days is ~10 TB per copy, ~30 TB with RF 3 and ~41 TB with Cassandra's 10-day tombstones: ~87 i4i.large (~$15/hr). The usual archive is batched files in S3: ~10 TB × $0.023/GB-month ≈ $0.32/hr, with a few PUTs a second.
+- suggest: capability: a batch size on the consumer edge (requests ÷ N, record size × N), then `fits_disk` on billing with S3 as the intended archive.

@@ -336,7 +336,7 @@ What each behavior does:
 | `client` | Client | Sends its share of the global rps (split evenly between clients), plus retries (limited by `retry_budget`, spread by `backoff`). |
 | `service` / `kv` / `passthrough` | Service, Worker, Function, LLM, Embeddings, NoSQL-style stores, Blob, DNS | One queue in front of `μ`; each request calls **every** child. |
 | `kv` disk check | Wide-column, Cassandra preset; DynamoDB (via `partitioned`) | Off while `retention_days` is 0. Managed stores (no `disk_gb`, DynamoDB) never run out: the note shows `stores N TB` and the engine adds `storageCost` per GB-month (one billed copy) to cost/hr. Otherwise the note shows data on disk if writes kept this rate: writes/s × `record_kb` × days × 3 copies (fewer with fewer nodes), against `replicas × disk_gb`. Past the disk, ρ shows disk used ÷ disk and the block goes red; the `disk` metric holds that ratio for the lesson's `fits_disk` check. Requests still succeed: it's a sizing check. |
-| `balancer` | Load balancer | Like a service, then splits evenly across the children that are alive. |
+| `balancer` | Load balancer | Like a service, then splits across the children that are alive: by edge `share`, evenly when no share is set. |
 | `gateway` | API gateway | Drops traffic above `rate_limit_rps`, then balances. |
 | `cache` | Cache, CDN | Serves `hit_ratio` of reads; misses and writes go downstream. With `invalidate`, writes lower the effective hit ratio. Killed with `when_down: bypass`, it passes everything downstream (cache-aside fallback). |
 | `sql` | SQL DB | Writes go to the primary only; reads spread over primary + read replicas. The connection pool caps throughput at `pool_size / base latency`. Replication lag grows while the primary is above ρ 0.8. |
@@ -346,7 +346,7 @@ What each behavior does:
 | `consensus` | CockroachDB preset | Like a service, but every write is done `replication_factor` times (each replica applies it) and waits for a quorum: +1 ms within a region, +70 ms when `regions` ≥ 3. |
 | `pubsub` | Pub/sub topic | Accepts up to its capacity and sends a full copy to **every** child. No buffer: a child that's down or full fails its copy and the publisher never knows. Put a queue per subscriber to keep messages. |
 | `connections` | WebSocket gateway | Open connections = λ ÷ `msgs_per_conn`. Above `replicas × connections`, the extra users' messages fail; the rest go through a service queue. ρ is the higher of connections and messages/s. |
-| `window` | Stream processor | A service that sends `keys ÷ window_s` writes/s to its children (one row per key per window), whatever comes in. |
+| `window` | Stream processor | A service that sends `keys ÷ window_s` writes/s to its children (one row per key per window), whatever comes in, capped at the events it processed. |
 | `tsdb` | Time-series DB | Like a service, but each read uses `read_cost` writes' worth of capacity. Lower `read_cost` = reads served from rollups. |
 
 **Cache warmth** (cache behavior): a cache's hit ratio is `hit_ratio × warm`. A cache that restarts with `persistence: none` comes back empty (`warm = 0`); with `rdb` or `aof` it keeps its data. Losing nodes without `replication: replica` loses that share of the keys. Warmth climbs back with a 30 s time constant (an estimate).
@@ -364,7 +364,7 @@ What each behavior does:
 - **Regions and AZs:** an edge between two regions adds 70 ms, and between two AZs adds 1 ms (estimates).
 - **Killed block:** `μ = 0`, so everything sent to it fails. Load balancers skip killed children, like a health check would.
 - **Partitioned region:** every edge with exactly one end inside the region is cut. The sender sees the far side as down, so load balancers route around it, a queue can't be drained across it, and a direct call across fails. Blocks inside keep running and still serve traffic that stays inside. Cut edges show a red ✕.
-- **Cost/hr:** the block's `cost × replicas` (SQL: primary + read replicas; × 2 with `replication: replica`; per partition for Kinesis-style billing), summed, plus per-request pricing (`requestCost`, USD per million reads/writes, for SQS, DynamoDB, S3, CloudFront) at the current request rate, plus `transferCost` × GB sent (read rps × payload KB).
+- **Cost/hr:** the block's `cost × replicas` (SQL: primary + read replicas; × 2 with `replication: replica`; per partition for Kinesis-style billing), summed, plus per-request pricing (`requestCost`, USD per million reads/writes, for SQS, DynamoDB, S3, CloudFront) at the current request rate, plus `transferCost` × GB sent (read rps × payload KB), plus `storageCost` (USD per GB-month, DynamoDB and S3) × GB stored ÷ 730 h when Days on disk is set.
 - **Deterministic:** randomness comes from a seeded generator stored in the state, so the same inputs give the same run. That's what makes it testable.
 
 On screen, health is green below ρ 0.85, amber up to 1, and red when saturated or failing more than 1% (`display.ts`). Each block has a gauge at its top-right showing live ρ (full at 1.5, "10+" past 10): green, amber from 0.85, coral from 1. A warn block stays its normal color; only the gauge turns amber. A saturated or failing block turns pink with a coral outline and coral diagonal hatching (two rough.js passes: a solid fill, then a `hachure` fill on top). A killed block goes faint grey with a crack. While the sim runs, dots flow along each edge in the flow color of the block it points at (`var(--flow-<tone>)`; `RoughEdge` reads the target's block type with React Flow's `useNodesData`). More requests per second = denser, faster dots. An edge whose target drops more than 1% of requests, is down, or is cut by a partition turns coral, line and dots, with coral dots falling off its end. With the OS "reduce motion" setting on, the dots stop moving but keep their colors (`@media (prefers-reduced-motion)` in index.css).
@@ -503,9 +503,9 @@ To add a block, create `blocks/<type>.ts` and add it to the `blocks` list in `bl
 
 ## 13. Known limits
 
-- Ignored by the simulator for now: cache `ttl_s` and `eviction`, function `cold_start_ms`, LLM `tokens_per_s`. Payload size only affects per-GB cost, not latency. Hot-key skew only affects `partitioned` blocks (not caches).
+- Payload size only affects per-GB cost, not latency. Hot-key skew only affects `partitioned` blocks (not caches).
 - Not modeled, so presets can't show them: multi-key operations, message ordering and replay, joins. Memory per GB is a price (node $/hr ÷ node GiB, cache presets only), not per-key overhead, which has no sourced numbers.
-- Kill takes down a whole block, not one replica. To lose one node, lower `replicas` (scenarios use `set_params`).
+- Killing one replica (the dots under a block, or `kill_replica`) lowers capacity at once: no failover or rebalance pause.
 - Consensus write latency is an average added to every write, not a per-request quorum wait. The cluster is treated as spanning all its `regions` wherever it sits on the canvas.
 - Compare canvases are read-only. Change a side through the scenario, or edit in the sandbox and use **Load A / Load B**.
 - p50/p99 are global, not per block. Samples include requests that fail, so a dead path can still show a low p99 next to a high error %.

@@ -19,5 +19,5 @@ export const kafka = presetBlock({
     capacity_rps: 'https://www.confluent.io/blog/how-choose-number-topics-partitions-kafka-cluster/ ("10s of MB/sec on just a single partition", 2015)',
   },
   estimates: ['capacity_rps'],
-  notes: 'capacity_rps 10k msg/s per partition is an estimate: tens of MB/s divided by ~1 KB messages, low end. The block is a 3-broker cluster; storage is not priced.',
+  notes: 'capacity_rps 10k msg/s per partition is an estimate: tens of MB/s divided by ~1 KB messages, low end. The block is a 3-broker cluster at a flat price; storage is not priced, and the brokers\' own throughput is not capped (only partitions × capacity_rps), so more partitions never cost more.',
 })
