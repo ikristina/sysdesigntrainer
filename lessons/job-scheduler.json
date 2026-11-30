@@ -2,6 +2,8 @@
   "id": "job-scheduler",
   "title": "Job scheduler: durable, at least once, at scale",
   "mode": "full",
+  "tier": 2,
+  "topics": ["queues", "failure"],
   "brief": "Design a job scheduler (Temporal-flavored): clients create jobs and poll their status; workers run each job (about 100 ms, 200/s per worker). Jobs must survive crashes: record them durably, run each at least once, and make running twice harmless.",
   "variants": [
     {

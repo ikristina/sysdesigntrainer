@@ -2,6 +2,8 @@
   "id": "consumer-lag",
   "title": "Consumer lag keeps growing",
   "mode": "targeted",
+  "tier": 2,
+  "topics": ["streams"],
   "brief": "Order events go through a stream to consumers that write them to the database. Consumer lag grows all day and never comes down. Someone already doubled the consumers from 6 to 12, and it didn't help. Find out why and fix it.",
   "variants": [
     {

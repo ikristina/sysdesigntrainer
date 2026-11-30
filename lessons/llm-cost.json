@@ -2,6 +2,8 @@
   "id": "llm-cost",
   "title": "The LLM bill is too high",
   "mode": "targeted",
+  "tier": 3,
+  "topics": ["AI", "caching"],
   "brief": "A 'summarize this product page' feature runs on 16 GPU replicas: $48/hr for 40 requests/s. Finance wants the bill cut by more than half, without making users wait longer. Find where the money goes, then cut it.",
   "variants": [
     {

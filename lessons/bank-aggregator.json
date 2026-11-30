@@ -2,6 +2,8 @@
   "id": "bank-aggregator",
   "title": "Bank aggregator: never call a bank on the read path",
   "mode": "full",
+  "tier": 3,
+  "topics": ["caching", "failure"],
   "brief": "Design a Plaid-style aggregator: apps read users' bank transactions from you, and you pull fresh data from the banks. Banks are slow and rate-limit you: model them as one Service block named banks with 1 replica, capacity_rps 500, base_latency_ms 800, timeout_ms 30000, and don't scale it. Reads are apps fetching transactions; writes are refresh requests.",
   "variants": [
     {

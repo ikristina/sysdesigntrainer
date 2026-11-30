@@ -2,6 +2,8 @@
   "id": "postgres-vs-cockroachdb",
   "title": "Multi-region: Postgres vs CockroachDB",
   "mode": "compare",
+  "tier": 3,
+  "topics": ["replication", "consistency"],
   "brief": "An app runs in two regions, 4k requests/s, 90% reads. Side A keeps one Postgres primary (plus a replica) in us-east-1, so us-west-2 crosses the country for every query. Side B runs CockroachDB across 3 regions with 5 replicas. Decide which you'd run, for which requirements.",
   "starter_graph": [
     "graphs/multi-region-postgres.json",

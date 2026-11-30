@@ -2,6 +2,8 @@
   "id": "news-feed",
   "title": "News feed: fan-out on write or on read?",
   "mode": "full",
+  "tier": 1,
+  "topics": ["fan-out", "caching"],
   "brief": "Build the home feed of a social app: a feed shows the latest posts from everyone you follow. Posting is a write, opening your feed is a read. Each post has to reach every follower's feed somehow: either copied in when it's posted, or gathered when the feed is opened. Mark that step on the canvas: select a connection and set its Fan-out. Same app, two follower graphs.",
   "variants": [
     {

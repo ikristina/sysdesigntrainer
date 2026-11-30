@@ -2,6 +2,8 @@
   "id": "notifications",
   "title": "Notification system: one event, three channels, nobody waits",
   "mode": "full",
+  "tier": 1,
+  "topics": ["queues", "fan-out", "failure"],
   "brief": "Design a notification system. Your apps emit events (order shipped, new message); each event must go out on three channels: push, email and SMS, at least once. Model the providers as three Service blocks with capacity_rps 100000 and timeout_ms 30000, and base_latency_ms 100 (push), 300 (email) and 800 (SMS). A worker sends about 200 notifications/s. A Pub/sub topic takes up to 10k publishes/s.",
   "variants": [
     {

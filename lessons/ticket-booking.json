@@ -2,6 +2,8 @@
   "id": "ticket-booking",
   "title": "Ticket booking: hold the seat in memory, book it in the database",
   "mode": "full",
+  "tier": 1,
+  "topics": ["consistency", "caching"],
   "brief": "Design seat booking for concerts (Ticketmaster-style). Reads are people loading the seat map. Writes are of two kinds: a hold (pick a seat, it's yours for 10 minutes while you pay) and a booking (you paid, the seat is sold). Holds don't need to be durable: a lost hold just frees the seat. A booking must never be lost or double-sold. Most holds expire unpaid: about 9 in 10.",
   "variants": [
     {

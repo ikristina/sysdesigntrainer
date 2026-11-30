@@ -2,6 +2,8 @@
   "id": "welcome-emails",
   "title": "Welcome emails: keep slow work off the request path",
   "mode": "full",
+  "tier": 1,
+  "topics": ["queues"],
   "brief": "Design a signup endpoint. Each signup saves a user and sends a welcome email. The email provider is slow: about 100 ms per email, and a worker handles about 200 emails/s. Signups must stay fast, and emails must not pile up.",
   "variants": [
     {

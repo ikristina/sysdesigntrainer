@@ -2,6 +2,8 @@
   "id": "rate-limiter",
   "title": "Rate limiting: shed or scale?",
   "mode": "targeted",
+  "tier": 1,
+  "topics": ["rate-limiting", "failure"],
   "brief": "The API below is built for about 5k rps and costs $1.73/hr. Traffic just jumped to 15k rps and everything is timing out, real users included. Decide whether to turn traffic away or add capacity, then do it.",
   "variants": [
     {

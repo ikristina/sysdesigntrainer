@@ -2,6 +2,8 @@
   "id": "url-shortener",
   "title": "URL Shortener",
   "mode": "full",
+  "tier": 1,
+  "topics": ["caching", "storage"],
   "brief": "Build a URL shortener. POST /shorten takes a long URL and returns a short code; GET /<code> redirects to the long URL. Same product, two traffic shapes.",
   "variants": [
     {

@@ -2,6 +2,8 @@
   "id": "chat",
   "title": "Chat: strong or eventual consistency?",
   "mode": "full",
+  "tier": 1,
+  "topics": ["consistency", "real-time"],
   "brief": "Build the message store for a chat app. Sending a message is a write; opening a conversation loads its recent messages (a read). 30k requests/s, 95% reads. Two products: public channels, where a message may show up a moment late, and direct messages, where you must see your own message the moment you send it, in order. The sim counts every read answered by a cache or a read replica as possibly stale (they copy writes asynchronously).",
   "variants": [
     {

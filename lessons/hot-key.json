@@ -2,6 +2,8 @@
   "id": "hot-key",
   "title": "One key is on fire: fix a hot partition",
   "mode": "targeted",
+  "tier": 2,
+  "topics": ["sharding"],
   "brief": "A celebrity joined and the profile API is failing for some users. DynamoDB isn't near its table limit, yet requests get throttled, and the bill is $11.80/hr. Find out why, then fix it.",
   "variants": [
     {

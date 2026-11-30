@@ -20,6 +20,7 @@ export function LessonPanel() {
       <div>
         <div className="caps">Lesson · {lesson.mode}</div>
         <div className="inspector__title">{lesson.title}</div>
+        <Topics topics={lesson.topics} />
       </div>
       <p className="lesson__brief">{lesson.brief}</p>
       <label className="field">Variant
@@ -68,6 +69,10 @@ export function LessonPanel() {
     </section>
   )
 }
+
+/** The lesson's topics as small tags (lesson files' `topics`). */
+export const Topics = ({ topics }: { topics: string[] }) =>
+  <ul className="topics" aria-label="Topics">{topics.map((t) => <li key={t}>{t}</li>)}</ul>
 
 export function StepNav() {
   const { lesson, progress } = useLesson()

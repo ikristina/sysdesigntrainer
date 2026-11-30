@@ -2,6 +2,8 @@
   "id": "agent-backend",
   "title": "AI agent backend: one task, many LLM calls",
   "mode": "full",
+  "tier": 3,
+  "topics": ["AI", "fan-out"],
   "brief": "Design the backend for an AI agent. Each user task runs a loop: the LLM picks a tool, the tool runs, the result goes back to the LLM, about 6 LLM calls per task, one after another. LLM: 5 calls/s per replica, about 2 s each, $3/hr. A task takes well over 10 s: every timeout on its path must be longer than that.",
   "variants": [
     {

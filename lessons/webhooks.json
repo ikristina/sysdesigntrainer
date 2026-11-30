@@ -2,6 +2,8 @@
   "id": "webhooks",
   "title": "Webhook delivery: at least once, without waiting on merchants",
   "mode": "full",
+  "tier": 2,
+  "topics": ["queues", "failure"],
   "brief": "Design webhook delivery: your platform emits events and must POST each one to the merchant's endpoint, at least once. Merchant endpoints are slow: model them as one Service block with capacity_rps 100000, base_latency_ms 400, timeout_ms 30000. A worker delivers about 200 events/s.",
   "variants": [
     {

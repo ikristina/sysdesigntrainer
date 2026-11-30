@@ -2,6 +2,8 @@
   "id": "driver-locations",
   "title": "Driver locations: keep the latest, in memory, near the rider",
   "mode": "full",
+  "tier": 2,
+  "topics": ["caching", "real-time"],
   "brief": "Design the driver-location service for a ride-hailing app. Every online driver's app sends its GPS position every 4 seconds (a write); riders see the drivers near them and matching picks the closest (a read). Each position is useful for a few seconds, then the next one replaces it.",
   "variants": [
     {

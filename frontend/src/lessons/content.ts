@@ -20,10 +20,18 @@ export type Success = {
 export type Requirements = { requirements: string[]; traffic: Traffic & { rps: number; read_ratio: number }; success: Success }
 export type Variant = Requirements & { id: string; twist?: string }
 export type StepName = 'requirements' | 'estimation' | 'api_and_data_model' | 'design' | 'load_test' | 'twist' | 'postmortem'
+/** Study order: 1 start here, 2 core, 3 deep cuts. solutions/my-order.json can override it (see `tiers`). */
+export type Tier = 1 | 2 | 3
+export const TIER_LABELS: Record<Tier, string> = { 1: '1 · Start here', 2: '2 · Core', 3: '3 · Deep cuts' }
+export const TOPICS = ['caching', 'queues', 'streams', 'consistency', 'replication', 'sharding', 'fan-out',
+  'rate-limiting', 'failure', 'real-time', 'storage', 'AI'] as const
+export type Topic = typeof TOPICS[number]
 export type Lesson = {
   id: string
   title: string
   mode: 'full' | 'targeted'
+  tier: Tier
+  topics: Topic[]
   brief: string
   variants: Variant[]
   starter_graph: string | null // "graphs/<name>.json", in explainers/graphs/
@@ -48,6 +56,8 @@ export type CompareLesson = {
   id: string
   title: string
   mode: 'compare'
+  tier: Tier
+  topics: Topic[]
   brief: string
   starter_graph: string | [string, string] // one graph for both sides, or one per side (when B places the node differently)
   swap: { node: string; options: [string, string] } // block types for side A and side B
@@ -80,6 +90,20 @@ const lessonFiles = byId(import.meta.glob<Lesson | CompareLesson>('../../../less
 export const lessons = lessonFiles.filter((l): l is Lesson => l.mode !== 'compare')
 export const compareLessons = lessonFiles.filter((l): l is CompareLesson => l.mode === 'compare')
 export const explainers: Explainer[] = byId(import.meta.glob<Explainer>('../../../explainers/*.json', { eager: true, import: 'default' }))
+
+// Your own study order, if you have one: solutions/my-order.json (gitignored), { "tiers": [[ids], [ids], [ids]] }.
+// Listed lessons go in that tier in that order; the rest keep their file's tier, after the listed ones, A-Z.
+type MyOrder = { tiers: string[][] }
+const myOrder = Object.values(import.meta.glob<MyOrder>('../../../solutions/my-order.json', { eager: true, import: 'default' }))[0]
+/** Lessons and compare lessons grouped by tier, in study order. */
+export function tiers(order: MyOrder | undefined = myOrder): { tier: Tier; lessons: (Lesson | CompareLesson)[] }[] {
+  const pos = new Map(order?.tiers.flatMap((ids, t) => ids.map((id, i) => [id, { tier: (t + 1) as Tier, i }] as const)) ?? [])
+  const tierOf = (l: Lesson | CompareLesson) => pos.get(l.id)?.tier ?? l.tier
+  const rank = (l: Lesson | CompareLesson) => pos.get(l.id)?.i ?? Infinity
+  return ([1, 2, 3] as Tier[]).map((tier) => ({
+    tier, lessons: lessonFiles.filter((l) => tierOf(l) === tier).sort((a, b) => rank(a) - rank(b) || a.id.localeCompare(b.id)),
+  }))
+}
 const graphFiles = import.meta.glob<Design>('../../../explainers/graphs/*.json', { eager: true, import: 'default' })
 
 /** "graphs/one-server.json" -> the design in explainers/graphs/one-server.json */

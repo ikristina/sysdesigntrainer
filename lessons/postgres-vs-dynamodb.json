@@ -2,6 +2,8 @@
   "id": "postgres-vs-dynamodb",
   "title": "User profiles: Postgres vs DynamoDB",
   "mode": "compare",
+  "tier": 3,
+  "topics": ["sharding"],
   "brief": "A profile service serves 8k requests/s, 90% reads. Side A stores profiles in Postgres with 5 read replicas; side B in DynamoDB on demand. Run the scenarios and decide which fits, and what would make you switch.",
   "starter_graph": "graphs/user-profiles.json",
   "swap": {

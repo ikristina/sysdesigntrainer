@@ -2,6 +2,8 @@
   "id": "llm-gateway",
   "title": "LLM API gateway: cache, route, size the GPU pool",
   "mode": "full",
+  "tier": 3,
+  "topics": ["AI", "caching"],
   "brief": "Design the inference API behind a chat product: tenants send prompts, a pool of GPUs runs the model. One LLM replica handles about 5 requests/s at about 2 s each (10 in flight) and costs $3/hr. Answers take seconds: give the client and every service on the path a long timeout_ms (about 60 s), or they give up first.",
   "variants": [
     {

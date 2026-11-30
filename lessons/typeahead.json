@@ -2,6 +2,8 @@
   "id": "typeahead",
   "title": "Search autocomplete: precompute per prefix, serve from memory",
   "mode": "full",
+  "tier": 1,
+  "topics": ["caching", "storage"],
   "brief": "Design search autocomplete (typeahead): as the user types, show the top 10 suggestions for the prefix. Every keystroke is a request: 10k searches/s × about 6 keystrokes each is about 60k prefix lookups/s, and suggestions must arrive before the next keystroke. A search index answers about 2k queries/s per node at about 30 ms ($0.40/hr per node).",
   "variants": [
     {

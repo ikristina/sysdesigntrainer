@@ -2,6 +2,8 @@
   "id": "doc-pipeline",
   "title": "Document AI pipeline: queue it, then chunk it",
   "mode": "full",
+  "tier": 3,
+  "topics": ["AI", "queues"],
   "brief": "Users upload documents; each one gets an LLM summary and goes into search. The file goes to blob storage. The LLM handles 5 calls/s per replica (about 2 s each, $3/hr). Uploads must stay fast and summaries must not pile up.",
   "variants": [
     {

@@ -4,6 +4,7 @@ What's new in System Design Trainer, newest first. Full detail: `git log`.
 
 ## 2026-11-30
 
+- **Lessons by study order:** the lesson menu is grouped into 1 · Start here, 2 · Core and 3 · Deep cuts, with ✓ next to the ones you've passed. Each lesson shows its topics (caching, queues, consistency...). Put your own order in `solutions/my-order.json` (not committed).
 - **Solution notes:** a new box in every lesson for your final answer.
 - **Notes survive any browser:** with the backend running, a lesson's step notes and solution notes are saved to `solutions/<lesson>.md` on your machine (not committed). Opening the lesson in another browser loads them from there.
 - **Ad click aggregation** now uses the stream processor, so you can draw the per-minute flush to the database. **Metrics ingestion** stores points in a time-series DB, and the incident variant needs real rollups: a stream processor writing 1-minute rows to a second, cheap-to-read store.

@@ -2,6 +2,8 @@
   "id": "collab-editing",
   "title": "Collaborative docs: count the connections, not just the messages",
   "mode": "full",
+  "tier": 2,
+  "topics": ["real-time", "streams"],
   "brief": "Design real-time collaborative editing (Google Docs-style). Every open doc holds a WebSocket so the server can push other people's edits within ~100 ms. Use the WebSocket gateway block: set its Messages / connection to what one user sends per second, and it works out how many connections are open. A doc service orders each doc's edits (OT or CRDT) and appends them to an ops log. In the sim, rps = messages/s that users send.",
   "variants": [
     {

@@ -2,6 +2,8 @@
   "id": "video-platform",
   "title": "Video platform: queue the transcodes, let the CDN carry the bytes",
   "mode": "full",
+  "tier": 2,
+  "topics": ["queues", "storage"],
   "brief": "Design a video sharing site. Creators upload videos; each upload is transcoded into several resolutions (240p to 1080p) and stored in blob storage; viewers watch by fetching the video in segments. Transcoding is slow: model the transcoder as a worker with capacity 2 uploads/s per replica and base latency 20,000 ms (20 s per upload, all resolutions). Uploads are writes, segment fetches are reads. The cost budgets cover servers only and exclude the bytes served to viewers (egress); in a real video platform egress dominates the bill, and the viewers twist shows how much.",
   "variants": [
     {

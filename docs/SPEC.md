@@ -129,6 +129,8 @@ JSON in `lessons/`. Schema:
   "id": "url-shortener",
   "title": "URL Shortener",
   "mode": "full | targeted",
+  "tier": 1,
+  "topics": ["caching", "storage"],
   "brief": "short problem statement",
   "variants": [
     {
@@ -144,6 +146,8 @@ JSON in `lessons/`. Schema:
   "steps": ["requirements", "estimation", "api_and_data_model", "design", "load_test", "twist", "postmortem"]
 }
 ```
+`tier` is the study order (1 start here, 2 core, 3 deep cuts) and `topics` are 1-3 tags from a fixed list (`TOPICS` in `frontend/src/lessons/content.ts`); compare lessons have both too. The lesson menu is grouped by tier. A gitignored `solutions/my-order.json` (`{ "tiers": [[ids], [ids], [ids]] }`) overrides the tiers and the order within them for one person.
+
 Initial lessons: URL shortener (read-heavy / write-heavy), news feed (fan-out on write vs read), chat (strong vs eventual), rate limiter (targeted), "p99 is 4s, fix it" (targeted with starter graph).
 
 ### Explainers

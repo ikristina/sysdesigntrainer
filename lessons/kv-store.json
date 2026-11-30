@@ -2,6 +2,8 @@
   "id": "kv-store",
   "title": "Distributed key-value store: replicas, quorums and losing an AZ",
   "mode": "full",
+  "tier": 2,
+  "topics": ["replication", "consistency", "failure"],
   "brief": "Design a distributed key-value store, Dynamo-style: get(key) and put(key, value), spread over many nodes, still serving when a node or a whole availability zone (AZ) dies. How the sim models it: a KV block (about 10k ops/s per node, an estimate) stands for all the nodes it holds, and killing it kills them all, so use one KV block per AZ. A load balancer in front of them stands for the hash ring: it spreads keys evenly over the nodes (what consistent hashing with virtual nodes aims for), and when an AZ dies it sends that AZ's share, all 3 copies of each write included, to the others at once (like hinted handoff; a strict quorum would write only 2). A real store first has to notice, through timeouts and gossip. Each key lives on N = 3 nodes, one per AZ: the lesson sets followers = 3, so mark the write edge into the router fan-out on write and each write costs 3 node operations. The sim counts that load but stores no data: KV blocks never return an old value and two writes never conflict. Only a cache (or a SQL read replica) counts as a stale read, so your R and W choice and conflict handling are talked through, not measured.",
   "variants": [
     {

@@ -2,6 +2,8 @@
   "id": "ledger",
   "title": "Double-entry ledger: exact balances past one primary",
   "mode": "full",
+  "tier": 3,
+  "topics": ["consistency", "sharding"],
   "brief": "Design a double-entry ledger: every transfer writes two entries (a debit and a credit) in one transaction, and balance reads must be exact. No reads from a cache or a lagging replica.",
   "variants": [
     {

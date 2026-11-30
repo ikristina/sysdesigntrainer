@@ -2,6 +2,8 @@
   "id": "retry-storm",
   "title": "Retry storm: it never comes back",
   "mode": "targeted",
+  "tier": 2,
+  "topics": ["failure"],
   "brief": "Yesterday a 5-second traffic spike took this API down, and it stayed down long after traffic went back to normal. Run it: it's fine at 4.3k rps. Then replay the spike with spike(multiplier=2, seconds=5) and watch it fail to recover. Make it recover on its own.",
   "variants": [
     {

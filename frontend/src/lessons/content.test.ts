@@ -7,7 +7,7 @@ import { sceneAt } from '../explainers/ops'
 import { initialSim, step, type SimState } from '../sim/engine'
 import type { Traffic } from '../sim/types'
 import { runScenario, summarize, swapped, type Run } from '../compare/run'
-import { checks, compareLessons, explainers, graph, lessons, simTraffic, STEP_GUIDE, type CompareLesson, type Variant } from './content'
+import { checks, compareLessons, explainers, graph, lessons, simTraffic, STEP_GUIDE, tiers, TOPICS, type CompareLesson, type Variant } from './content'
 
 // Fill in default params, the way the app does when it loads a design.
 const withDefaults = (d: Design) => { const f = fromDesign(d); return toDesign(f.nodes, f.edges) }
@@ -52,6 +52,26 @@ describe('content files', () => {
     }
     if (l.starter_graph) fromDesign(graph(l.starter_graph)) // throws if invalid
     for (const e of l.explainers ?? []) expect(explainers.map((x) => x.id)).toContain(e)
+  })
+
+  it.each([...lessons, ...compareLessons])('lesson $id has a study tier and 1-3 topics from the list', (l) => {
+    expect([1, 2, 3]).toContain(l.tier)
+    expect(l.topics.length).toBeGreaterThanOrEqual(1)
+    expect(l.topics.length).toBeLessThanOrEqual(3)
+    for (const t of l.topics) expect(TOPICS).toContain(t)
+  })
+
+  it('tiers: every lesson once; a personal order moves lessons and sorts them, the rest keep their tier A-Z', () => {
+    const ids = (o?: { tiers: string[][] }) => tiers(o).map((t) => t.lessons.map((l) => l.id))
+    const all = [...lessons, ...compareLessons].map((l) => l.id).sort()
+    expect(ids(undefined).flat().sort()).toEqual(all)
+    const mine = ids({ tiers: [['ledger', 'chat'], [], ['url-shortener']] })
+    expect(mine.flat().sort()).toEqual(all)
+    expect(mine[0].slice(0, 2)).toEqual(['ledger', 'chat'])
+    expect(mine[0]).not.toContain('url-shortener')
+    expect(mine[2]).toContain('url-shortener')
+    const rest = mine[0].slice(2)
+    expect(rest).toEqual([...rest].sort())
   })
 
   it.each(explainers)('explainer $id: every step applies and points at real blocks', (e) => {

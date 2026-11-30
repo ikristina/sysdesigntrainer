@@ -2,6 +2,8 @@
   "id": "flash-sale",
   "title": "Flash sale: absorb the reads, gate the writes",
   "mode": "full",
+  "tier": 2,
+  "topics": ["caching", "rate-limiting"],
   "brief": "Design ticket sales for a huge concert, or a sneaker drop. Reads are people loading the event page and seat map; writes are buy attempts. Buy attempts must go to the primary database so nothing is oversold.",
   "variants": [
     {

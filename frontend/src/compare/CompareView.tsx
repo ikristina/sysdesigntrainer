@@ -1,5 +1,6 @@
 // Compare mode UI (docs/mockups/Compare): two live canvases (A above B), overlaid charts under
 // them, the A/B table on the right, and scenario controls in the header.
+import { Topics } from '../lessons/LessonPanel'
 import { Background, BackgroundVariant, ConnectionMode, ReactFlow, ReactFlowProvider } from '@xyflow/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useStore, type StoreApi } from 'zustand'
@@ -53,6 +54,7 @@ export function ComparePanel() {
       <div>
         <div className="caps">Compare</div>
         <div className="inspector__title">{l?.title ?? 'Two saved designs'}</div>
+        {l && <Topics topics={l.topics} />}
       </div>
       <p className="lesson__brief">{l?.brief ?? 'Side A is your sandbox design. Load another design into B (or A), pick a scenario, and run both with the same traffic.'}</p>
       <div className="compare-panel__sides">

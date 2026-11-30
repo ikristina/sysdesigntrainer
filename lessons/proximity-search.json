@@ -2,6 +2,8 @@
   "id": "proximity-search",
   "title": "Nearby search (Yelp): index by location, cache by cell",
   "mode": "full",
+  "tier": 1,
+  "topics": ["storage", "caching", "consistency"],
   "brief": "Design 'restaurants near me'. A query is a point and a radius; the answer is the closest matching places. A plain SQL table can't do 'near' with an index on lat and lng alone, so use a Search index block as the geo index (geohash or quadtree cells). Model it as one Search index block: about 2k queries/s per node. Places change rarely: new places, edited hours.",
   "variants": [
     {

@@ -2,6 +2,8 @@
   "id": "redis-vs-memcached",
   "title": "Session cache: Redis vs Memcached",
   "mode": "compare",
+  "tier": 2,
+  "topics": ["caching", "failure"],
   "brief": "Logins store a session in a cache in front of a session store sized for cache misses only. 50k requests/s, 95% reads. Side A uses Redis with AOF persistence and a replica per node; side B uses Memcached, which has neither. Run each scenario and decide which you would pick, and when.",
   "starter_graph": "graphs/session-cache.json",
   "swap": {

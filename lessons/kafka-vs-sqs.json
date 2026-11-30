@@ -2,6 +2,8 @@
   "id": "kafka-vs-sqs",
   "title": "Event pipeline: Kafka vs SQS",
   "mode": "compare",
+  "tier": 2,
+  "topics": ["queues", "streams"],
   "brief": "An API publishes 2k events/s; 30 workers (200 events/s each) process them. Side A sends them through Kafka with 12 partitions; side B through a standard SQS queue. Same workers on both. Decide which you'd run, and what you'd change on each.",
   "starter_graph": "graphs/event-pipeline.json",
   "swap": {

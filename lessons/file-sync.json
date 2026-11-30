@@ -2,6 +2,8 @@
   "id": "file-sync",
   "title": "File sync (Dropbox / Google Drive): bytes go straight to blob storage, change checks stay in memory",
   "mode": "full",
+  "tier": 2,
+  "topics": ["storage", "caching"],
   "brief": "Design a file sync service like Dropbox or Google Drive. Users upload files, every file shows up on all of their devices, and files and folders can be shared. Clients split each file into fixed-size chunks (Dropbox has described 4 MB blocks) and name each chunk by a hash of its content, so a file is a list of chunk hashes. The bytes live in blob storage; the metadata (which chunks make up which version of which file, who it's shared with) lives in a database. Two variants of the same service: the upload path, then the sync path.",
   "variants": [
     {

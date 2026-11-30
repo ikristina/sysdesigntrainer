@@ -5,11 +5,12 @@ import { useReactFlow } from '@xyflow/react'
 import { useEffect, useRef, useState } from 'react'
 import { AlertLights } from './canvas/AlertLights'
 import { Canvas } from './canvas/Canvas'
+import { useCompare } from './compare/compareStore'
 import { CompareBar, ComparePanel, CompareTable, CompareView } from './compare/CompareView'
 import { toDesign } from './design'
 import { ExplainerPanel } from './explainers/ExplainerPanel'
 import { usePlayer } from './explainers/player'
-import { compareLessons, explainers, lessons } from './lessons/content'
+import { explainers, TIER_LABELS, tiers, type CompareLesson, type Lesson } from './lessons/content'
 import { LessonPanel, StepNav, SuccessPanel } from './lessons/LessonPanel'
 import { active, useLesson } from './lessons/lessonStore'
 import { go, hashOf, parseHash, useMode } from './mode'
@@ -23,7 +24,14 @@ import { Splitter } from './panels/Splitter'
 import { TerminalPanel } from './panels/TerminalPanel'
 import { TrafficBar } from './panels/TrafficBar'
 import { ttydUp } from './link'
+import { load } from './storage'
 import { useDesign } from './store'
+
+/** ✓ in the lesson menu: passed any variant (a lesson) or wrote a verdict (a compare lesson), in this browser. */
+function isDone(l: Lesson | CompareLesson) {
+  if (l.mode !== 'compare') return load<{ passed?: string[] }>(`sysdesign.progress.${l.id}`, {}).passed?.length ? true : false
+  try { return !!localStorage.getItem(`sysdesign.verdict.${l.id}`)?.trim() } catch { return false }
+}
 
 export default function App() {
   const loadDesign = useDesign((s) => s.loadDesign)
@@ -36,6 +44,7 @@ export default function App() {
   const setSide = (next: 'notes' | 'quiz' | null) => { if (side === 'quiz' && next !== 'quiz') setRun(null); setSideRaw(next) }
   useEffect(() => { ttydUp().then((up) => up && setTerminal(true)) }, []) // open it if ttyd is running
   const lessonState = useLesson()
+  useCompare((s) => s.verdict.trim() !== '') // re-render the menu's ✓ when a verdict is first written
   const mode = useMode((s) => s.mode)
   const explainer = mode.kind === 'explainer'
   const compare = mode.kind === 'compare'
@@ -75,13 +84,16 @@ export default function App() {
         <a className="logo" href="#/" title="Back to sandbox">sysdesign<span>/</span>trainer</a>
         <select className="mode-select sk" aria-label="Mode" value={hashOf(mode)} onChange={(e) => go(parseHash(e.target.value))}>
           <option value="#/">Sandbox (autosaved)</option>
-          {([['full', 'Full designs'], ['targeted', 'Fix-it tasks']] as const).map(([m, label]) => (
-            <optgroup key={m} label={label}>
-              {lessons.filter((l) => l.mode === m).map((l) => <option key={l.id} value={`#/lesson/${l.id}`}>{l.title}</option>)}
+          {tiers().map(({ tier, lessons: ls }) => (
+            <optgroup key={tier} label={TIER_LABELS[tier]}>
+              {ls.map((l) => (
+                <option key={l.id} value={`#/${l.mode === 'compare' ? 'compare' : 'lesson'}/${l.id}`}>
+                  {isDone(l) ? '✓ ' : ''}{l.title}{l.mode === 'compare' ? ' (compare)' : l.mode === 'targeted' ? ' (fix-it)' : ''}
+                </option>
+              ))}
             </optgroup>
           ))}
           <optgroup label="Compare">
-            {compareLessons.map((l) => <option key={l.id} value={`#/compare/${l.id}`}>{l.title}</option>)}
             <option value="#/compare/">Two saved designs</option>
           </optgroup>
           <optgroup label="Explainers">{explainers.map((x) => <option key={x.id} value={`#/explainer/${x.id}`}>{x.title}</option>)}</optgroup>

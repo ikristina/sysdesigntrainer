@@ -2,6 +2,8 @@
   "id": "web-crawler",
   "title": "Web crawler: many slow fetches in flight, a seen set in memory",
   "mode": "full",
+  "tier": 2,
+  "topics": ["queues", "storage"],
   "brief": "Design a web crawler, e.g. one that fetches 1 billion pages a month for a search index. A scheduler decides which URLs are due (seeds, newly found links, pages due for a re-crawl) and hands them to the URL frontier; fetchers download each page; a parser pulls out its links and content; page bodies go to blob storage. In the sim the client block is that scheduler: it releases URLs at the crawl rate, and each URL counts as a write (it ends in a stored page). A real frontier holds billions of URLs waiting their turn; the sim's queue holds only the ones released and not yet fetched, so its backlog means the fetchers are falling behind the crawl rate. Remote sites are slow: a fetch takes hundreds of ms to seconds (this lesson uses 1 s, an estimate). Model a fetcher replica as a worker holding 100 connections open: capacity 100 pages/s, base latency 1000 ms. The sim does not derive capacity from latency: you set capacity = connections ÷ fetch time yourself (Little's law).",
   "variants": [
     {

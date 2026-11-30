@@ -2,6 +2,8 @@
   "id": "rag-search",
   "title": "RAG answer engine: where the latency and money go",
   "mode": "full",
+  "tier": 3,
+  "topics": ["AI", "caching"],
   "brief": "Design a Perplexity-style answer engine: embed the question, search a vector index, then have an LLM write an answer with citations. Embeddings: 200/s per replica ($1/hr). Vector DB: 1k/s ($0.50/hr). LLM: 5/s per replica at about 2 s ($3/hr). Answers take seconds: give the client and every service on the path a long timeout_ms (about 60 s), or they give up first.",
   "variants": [
     {

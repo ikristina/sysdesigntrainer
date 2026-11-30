@@ -2,6 +2,8 @@
   "id": "leaderboard",
   "title": "Real-time leaderboard: cache the top, rank in memory",
   "mode": "full",
+  "tier": 2,
+  "topics": ["caching", "real-time"],
   "brief": "Design the leaderboard for a mobile game: players post scores, and everyone sees the live top 100 and their own rank. In SQL the reads are ORDER BY score DESC LIMIT 100 and a COUNT of players above you, and every score update has to keep those answers current.",
   "variants": [
     {

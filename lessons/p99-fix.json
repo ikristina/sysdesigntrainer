@@ -2,6 +2,8 @@
   "id": "p99-fix",
   "title": "p99 is seconds: fix it",
   "mode": "targeted",
+  "tier": 1,
+  "topics": ["caching"],
   "brief": "Users say product pages are slow, and some fail. The design below serves about 4.4k rps. Find out why p99 is in seconds, then fix it.",
   "variants": [
     {

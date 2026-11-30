@@ -2,6 +2,8 @@
   "id": "ad-click-aggregation",
   "title": "Ad click aggregation: count per minute, keep the raw clicks",
   "mode": "full",
+  "tier": 2,
+  "topics": ["streams", "failure"],
   "brief": "Design ad click aggregation. Each click on an ad hits a click service that records it and redirects the user to the advertiser's page. Advertisers watch clicks per ad per minute on dashboards (and often the top-K most clicked ads); billing charges advertisers per click. Clicks are writes, dashboard queries are reads. Build the aggregators from the Stream processor block: it counts what comes in and writes one row per key per window, so its edge to the database carries the flush, not the clicks. One sim limit: a dashboard query counts as one read, however many rows it scans.",
   "variants": [
     {
