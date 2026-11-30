@@ -8,3 +8,5 @@ __pycache__/
 quizzes/weak-spots.json
 # Saved copies of source articles (copyrighted): keep local, the repo is public.
 docs/*.pdf
+# Your lesson notes (step notes + solution), saved by the backend. Kept local: the repo is public.
+solutions/

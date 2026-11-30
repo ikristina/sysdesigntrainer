@@ -2,14 +2,15 @@
 // Opens a WebSocket to the backend (ws://<host>:8000/ws), sends a state snapshot every second, and
 // applies the commands the backend sends back (set_traffic, kill_node, ...) to the sandbox stores.
 // No backend running = the socket fails and retries quietly; the sandbox works the same.
+// Lesson notes also sync to solutions/<lesson>.md through the backend (load on open, save on edit).
 import { create } from 'zustand'
 import { play, scenarioOf, selectScenario, showHint as showCompareHint, sides, useCompare } from './compare/compareStore'
 import { summarize } from './compare/run'
 import { toDesign } from './design'
 import { healthOf } from './display'
 import { usePlayer } from './explainers/player'
-import { checks } from './lessons/content'
-import { active, goStep, HOLD_S, setCustom, setVariant, showHint, useLesson } from './lessons/lessonStore'
+import { checks, STEP_GUIDE } from './lessons/content'
+import { active, goStep, HOLD_S, setCustom, setNotes, setVariant, showHint, useLesson } from './lessons/lessonStore'
 import { useMode } from './mode'
 import { misses, useQuiz } from './quiz/quiz'
 import { isDown, useSim } from './simStore'
@@ -66,7 +67,33 @@ const commands: Record<string, (a: Args) => void> = {
   give_hint: (a) => (useMode.getState().mode.kind === 'compare' ? showCompareHint : showHint)(a.level as number),
   // Compare tools.
   run_scenario: (a) => { selectScenario(a.id as string); play() },
+  // Reply to load_notes: the lesson's file. The file wins; with no file yet, this browser's notes become it.
+  notes: (a) => {
+    const l = useLesson.getState().lesson
+    if (!l || l.id !== a.lesson) return
+    notesLoaded = l.id
+    if (a.notes) setNotes(a.notes as Record<string, string>)
+    else saveNotes()
+  },
 }
+
+// --- Lesson notes on disk ---
+let socket: WebSocket | null = null
+let notesLoaded: string | null = null // lesson whose file we've read; never save before that, or a stale browser overwrites it
+let saveTimer: ReturnType<typeof setTimeout> | undefined
+const sendIfOpen = (msg: object) => { if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(msg)) }
+const loadNotes = () => { const l = useLesson.getState().lesson; if (l) sendIfOpen({ type: 'load_notes', lesson: l.id }) }
+function saveNotes() {
+  const { lesson: l, progress: p } = useLesson.getState()
+  if (!l || notesLoaded !== l.id) return
+  const sections = [...l.steps.map((key) => ({ key, title: STEP_GUIDE[key].title, text: p.notes[key] ?? '' })),
+    { key: 'solution', title: 'Solution notes', text: p.notes.solution ?? '' }]
+  sendIfOpen({ type: 'save_notes', lesson: l.id, title: l.title, sections })
+}
+useLesson.subscribe((s, prev) => {
+  if (s.lesson !== prev.lesson) { notesLoaded = null; loadNotes() }
+  else if (s.progress.notes !== prev.progress.notes) { clearTimeout(saveTimer); saveTimer = setTimeout(saveNotes, 500) }
+})
 
 // The compare view, as get_compare returns it. Rows say which side is better per metric.
 function compareState() {
@@ -142,12 +169,16 @@ function snapshot() {
 
 export function startLink() {
   const ws = new WebSocket(BACKEND_WS)
+  socket = ws
   let timer: ReturnType<typeof setInterval> | undefined
   const send = () => ws.send(JSON.stringify({ type: 'state', state: snapshot() }))
   ws.onopen = () => {
     useLink.setState({ connected: true })
     send()
     timer = setInterval(send, SEND_EVERY_MS)
+    // Already synced this lesson before the socket dropped (e.g. a backend reload): push what's here, offline edits included.
+    if (notesLoaded && notesLoaded === useLesson.getState().lesson?.id) saveNotes()
+    else loadNotes()
   }
   ws.onmessage = (e) => {
     const { op, args } = JSON.parse(e.data)

@@ -5,6 +5,7 @@ from urllib.parse import urlsplit
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 
+from . import solutions
 from .tools import link, mcp
 
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "[::1]", "::1"}
@@ -39,8 +40,18 @@ async def ws(websocket: WebSocket) -> None:
     try:
         while True:
             msg = await websocket.receive_json()
-            if msg.get("type") == "state":
+            kind = msg.get("type")
+            if kind == "state":
                 link.state = msg["state"]
+            elif kind in ("load_notes", "save_notes"):
+                try:
+                    lesson = str(msg.get("lesson", ""))
+                    if kind == "save_notes":
+                        solutions.save(lesson, str(msg.get("title", "")), list(msg.get("sections", [])))
+                    else:
+                        await websocket.send_json({"op": "notes", "args": {"lesson": lesson, "notes": solutions.load(lesson)}})
+                except (ValueError, OSError):
+                    pass  # bad id or disk trouble: the browser keeps its localStorage copy
     except WebSocketDisconnect:
         pass
     finally:

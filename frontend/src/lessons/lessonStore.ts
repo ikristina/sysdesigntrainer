@@ -1,6 +1,7 @@
 // Lesson state: which lesson, variant and step; notes per step; hints shown; and whether the
 // success checks have held for 10 s at the variant's traffic. Progress is saved per lesson in
 // localStorage, and so is the lesson's design (a separate key from the sandbox design).
+// With the backend running, notes are also kept in solutions/<lesson>.md (link.ts), so they outlive the browser.
 import { create } from 'zustand'
 import { TICK_S } from '../sim/engine'
 import { useSim } from '../simStore'
@@ -10,12 +11,15 @@ import { checks, graph, lessons, simTraffic, type Lesson, type Requirements, typ
 
 export const HOLD_S = 10 // checks must stay green this long to pass
 
+/** A step's notes, or the free-form solution notes for the whole lesson. */
+export type NoteKey = StepName | 'solution'
+
 type Custom = { requirements?: string[]; traffic?: Partial<Requirements['traffic']>; success?: Partial<Requirements['success']> }
 type Progress = {
   variantId: string
   custom: Custom | null // set by Claude's set_requirements (custom) or a twist
   step: number
-  notes: Partial<Record<StepName, string>>
+  notes: Partial<Record<NoteKey, string>> // per step, plus 'solution' (the lesson's own box)
   hints: number // how many hints are shown
   passed: string[] // variant ids (or "custom") whose checks held for HOLD_S
 }
@@ -73,7 +77,9 @@ export function setCustom(c: Custom) {
   setLessonTraffic()
 }
 export const goStep = (step: number) => update(() => ({ step }))
-export const setNote = (step: StepName, text: string) => update((p) => ({ notes: { ...p.notes, [step]: text } }))
+export const setNote = (key: NoteKey, text: string) => update((p) => ({ notes: { ...p.notes, [key]: text } }))
+/** Replace all notes (loaded from solutions/<lesson>.md). */
+export const setNotes = (notes: Progress['notes']) => update(() => ({ notes }))
 export const showHint = (level: number) => update((p) => ({ hints: Math.max(p.hints, level) }))
 
 // Save progress whenever it changes.

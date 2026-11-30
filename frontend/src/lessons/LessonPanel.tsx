@@ -47,6 +47,9 @@ export function LessonPanel() {
         </div>
       </div>
 
+      <TextEditor rows={6} value={progress.notes.solution ?? ''} label="Solution notes"
+        placeholder="Your final design and why" onChange={(v) => setNote('solution', v)} />
+
       <div className="stack">
         {/* Collapsible; the key reopens it when a new hint is shown (by the button or by Claude). */}
         {progress.hints > 0 && (

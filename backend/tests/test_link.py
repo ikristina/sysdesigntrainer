@@ -158,3 +158,20 @@ def test_rejects_other_websites(client):
             pass
     with client.websocket_connect("/ws", headers={"origin": "http://localhost:5173"}):
         pass
+
+
+def test_lesson_notes_round_trip_on_disk(client, tmp_path, monkeypatch):
+    from app import solutions
+    monkeypatch.setattr(solutions, "DIR", tmp_path)
+    with client.websocket_connect("/ws") as ws:
+        ws.send_json({"type": "load_notes", "lesson": "url-shortener"})
+        assert ws.receive_json() == {"op": "notes", "args": {"lesson": "url-shortener", "notes": None}}
+        sections = [{"key": "estimation", "title": "Estimation", "text": "100M URLs\n## not a section"},
+                    {"key": "design", "title": "Design", "text": "  "},
+                    {"key": "solution", "title": "Solution notes", "text": "cache + SQL"}]
+        ws.send_json({"type": "save_notes", "lesson": "url-shortener", "title": "URL Shortener", "sections": sections})
+        ws.send_json({"type": "load_notes", "lesson": "url-shortener"})
+        assert ws.receive_json()["args"]["notes"] == {"estimation": "100M URLs\n## not a section", "solution": "cache + SQL"}
+        assert (tmp_path / "url-shortener.md").read_text().startswith("# URL Shortener\n")
+        ws.send_json({"type": "save_notes", "lesson": "../../etc/x", "title": "", "sections": sections})  # ignored
+    assert [p.name for p in tmp_path.iterdir()] == ["url-shortener.md"]

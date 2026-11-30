@@ -212,7 +212,7 @@ async def highlight(node_ids: list[str], message: str = "") -> str:
 @mcp.tool()
 def get_lesson() -> dict[str, Any]:
     """The open lesson: brief, variants, active requirements (variant plus any custom changes), steps and
-    the current one, the user's notes per step, hints shown so far, live success checks, held_s (seconds
+    the current one, the user's notes per step (plus 'solution': their final answer), hints shown so far, live success checks, held_s (seconds
     the checks have stayed green at the required traffic; hold_s to pass), passed variants, tutor_notes."""
     return {k: v for k, v in link.lesson().items() if k != "_hints"}
 
