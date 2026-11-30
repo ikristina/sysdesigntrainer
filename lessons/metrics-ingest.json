@@ -2,7 +2,7 @@
   "id": "metrics-ingest",
   "title": "Metrics ingestion: buffer the firehose, roll up the reads",
   "mode": "full",
-  "brief": "Design a Datadog-style metrics backend. Agents send batches of points (one request = one batch); dashboards query them. Points end up in a time-series store (a Wide-column block, 10k ops/s per replica).",
+  "brief": "Design a Datadog-style metrics backend. Agents send batches of points (one request = one batch); dashboards query them. Raw points end up in a Time-series DB block: a batch is about 10 points, so set its capacity to 10,000 batches/s per node, and a dashboard query over raw points costs about 10 batches of work (Read cost 10). A store of 1-minute rollups is a second Time-series DB: leave its capacity at 100k points/s, and a query reads one point per series (Read cost 1).",
   "variants": [
     {
       "id": "ingest",
@@ -14,31 +14,58 @@
         "intake must keep accepting while the store is down (the twist checks it)",
         "cost < $8/hr"
       ],
-      "traffic": { "rps": 20000, "read_ratio": 0.02 },
-      "success": { "p99_ms": 500, "error_pct": 0.1, "max_cost_hr": 8, "max_backlog": 20000 },
+      "traffic": {
+        "rps": 20000,
+        "read_ratio": 0.02
+      },
+      "success": {
+        "p99_ms": 500,
+        "error_pct": 0.1,
+        "max_cost_hr": 8,
+        "max_backlog": 20000
+      },
       "twist": "The store is down for 30 s: kill_node on it, then restore_node. Intake should stay green while the backlog builds, then drain. Does yours? And what do dashboards show meanwhile?"
     },
     {
       "id": "incident",
       "requirements": [
         "20k rps, 30% dashboard queries: there's an incident and everyone opens dashboards",
-        "Each query reads about 20 series: mark the read edge into the store as fan-out read (the lesson sets following = 20)",
+        "Each query reads about 20 series: mark the dashboards' read edge as fan-out read (the lesson sets following = 20)",
+        "About 100k active series; dashboards are fine with 1-minute resolution",
         "intake p99 < 500 ms",
         "errors < 0.1%",
         "backlog under 20,000",
         "cost < $8/hr"
       ],
-      "traffic": { "rps": 20000, "read_ratio": 0.3, "following": 20 },
-      "success": { "p99_ms": 500, "error_pct": 0.1, "max_cost_hr": 8, "max_backlog": 20000, "needs_fanout": true },
-      "twist": "A customer adds a user_id tag: 10x the series per query. Apply with set_traffic(following=200). Raw points or pre-aggregated rollups? What does high cardinality cost in storage?"
+      "traffic": {
+        "rps": 20000,
+        "read_ratio": 0.3,
+        "following": 20
+      },
+      "success": {
+        "p99_ms": 500,
+        "error_pct": 0.1,
+        "max_cost_hr": 8,
+        "max_backlog": 20000,
+        "needs_fanout": true
+      },
+      "twist": "A customer adds a user_id tag: 10x the series. Apply with set_traffic(following=200), and raise Keys / window on the stream processor ×10. Which block breaks first? What does high cardinality cost in storage, and where would you stop it?"
     }
   ],
   "starter_graph": null,
   "hints": [
     "If the store slows down or dies, what happens to an agent sending points right now?",
-    "Put a log (a stream) between intake and the store, with aggregator consumers writing in the background; one consumer per partition reads. For dashboards: does every query have to read 20 raw series?",
-    "Ingest: intake writes into a log, and consumers move the data into the store; match consumers to partitions. Incident: dashboards shouldn't each read 20 raw series. What could hold pre-computed answers, and where does the fan-out read edge go then?"
+    "Put a log (a stream) between intake and the store, with consumers writing in the background; one consumer per partition reads. For dashboards: 6k queries/s × 20 series × Read cost 10, what does that ask of the raw store?",
+    "Ingest: intake writes into a log, and consumers move the batches into the raw store; match consumers to partitions. Incident: a Stream processor reads the same log as a second consumer group, writes one row per series per minute (Keys / window = series, Window 60 s) into a rollup store, and dashboards read only that, with the fan-out edge on it."
   ],
-  "steps": ["requirements", "estimation", "api_and_data_model", "design", "load_test", "twist", "postmortem"],
-  "_notes": "Intake 25 services (rho 0.8, $2.50) + LB. Writing straight to wide-column (3 x 10k) passes steady (p99 ~38 ms, $3.73) but a store kill fails 100% of requests. Kafka ($0.63, 10k/partition) -> aggregator services (1k/s each) -> store: 24 partitions + 24 consumers: p99 ~41 ms, $6.76, and a store kill leaves intake green: batches pile up as lag (and get redelivered), then drain after the restore. Dashboard reads (2%) have nowhere to go while it's down, so errors read 2% and the error check is red until the restore: ask what dashboards should show (cached panels marked stale, or an error banner). 4 partitions with 24 consumers: only 4 read, backlog explodes. Incident (fan-out 20 on reads): no cache needs ~14-16 store replicas ($11.16-11.96). Cache 0.9 with the fan-out edge after it: store rho 0.87 on 3 replicas, p99 ~42 ms, $6.91. Aggregation that shrinks write volume isn't modeled; consumers forward every batch. Discuss rollups, downsampling and cardinality limits. Checked in frontend/src/lessons/content.test.ts."
+  "steps": [
+    "requirements",
+    "estimation",
+    "api_and_data_model",
+    "design",
+    "load_test",
+    "twist",
+    "postmortem"
+  ],
+  "_notes": "Intake 25 services (rho 0.8, $2.50) + LB. Raw store: Time-series DB, 3 x 10k batches/s, read cost 10. Writing straight to it passes steady (p99 ~35 ms, store rho 0.79: 19.6k writes + 400 reads x 10, $3.43) but a store kill fails 100% of requests. Kafka ($0.63, 10k/partition) -> 24 writer services (1k/s each) -> store: 24 partitions: p99 ~41 ms, $6.46, and a store kill leaves intake green: batches pile up as lag (and get redelivered), then drain after the restore. Dashboard reads (2%) have nowhere to go while it's down, so errors read 2% and the error check is red until the restore: ask what dashboards should show (cached panels marked stale, or an error banner). 4 partitions with 24 consumers: only 4 read, backlog 234k. 9 store nodes: $8.26, over budget. Incident (fan-out 20 on reads): reading raw points is 6k x 20 x 10 = 1.2M batches of work/s (~120 nodes): 3 nodes hit rho 51 (36% errors), 42 nodes still rho 3.6 and $18. A cache 0.9 in front leaves 120k units/s: 14 nodes at rho 0.96, $9.91, over budget. Intended: Kafka -> a Stream processor (2 replicas, 100k keys per 60 s window, a second consumer group) -> rollup Time-series DB (2 nodes, read cost 1); dashboards read rollups with the fan-out edge: 120k series reads + 1.67k rollup rows/s = rho 0.61, p99 ~43 ms, $7.26. 1 rollup node: rho 1.36, fails. 6: $8.46, over budget. The sim doesn't model cardinality: in the twist, a user_id tag multiplies the series (and the rollup rows, Keys / window); discuss tag limits, dropping high-cardinality tags at intake, and downsampling old data. Checked in frontend/src/lessons/content.test.ts."
 }

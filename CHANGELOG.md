@@ -4,6 +4,7 @@ What's new in System Design Trainer, newest first. Full detail: `git log`.
 
 ## 2026-11-30
 
+- **Ad click aggregation** now uses the stream processor, so you can draw the per-minute flush to the database. **Metrics ingestion** stores points in a time-series DB, and the incident variant needs real rollups: a stream processor writing 1-minute rows to a second, cheap-to-read store.
 - **Four new lessons:** ticket booking (holds in memory, bookings in SQL), notifications (a queue per channel, then a log for a campaign blast), nearby search (cache by map cell, or scale the index when results must be current) and collaborative docs (size WebSocket gateways by connections or by messages, whichever runs out first).
 - **Four new blocks:** pub/sub topic (every subscriber gets a copy), WebSocket gateway (runs out of connections before messages/s), stream processor (counts per window, writes one row per key) and time-series DB (queries cost far more than appends).
 - **Resize the side panels:** drag the border between a side panel and the canvas. The width is remembered.

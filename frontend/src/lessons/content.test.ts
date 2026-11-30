@@ -470,18 +470,27 @@ describe('classic-design lessons match the simulator', () => {
     expect(passes(refresh([n('db', 'kv', { replicas: 8 })], [['api', 'db', { carries: 'read' }]]), b)).toBe(false) // over budget
   })
 
-  it('metrics-ingest: a log keeps intake up when the store dies; rollups (a cache) absorb dashboard fan-out', () => {
-    const direct = graphOf([...lbApi(25), n('db', 'wide_column')], [...fe, ['api', 'db']])
-    const streamed = (p: number, cache = 0, db = 3, readFan = false) => graphOf(
-      [...lbApi(25), n('s', 'kafka', { partitions: p }), n('agg', 'service', { replicas: 24 }), n('db', 'wide_column', { replicas: db }), ...(cache ? [n('k', 'cache', { hit_ratio: cache })] : [])],
+  it('metrics-ingest: a log keeps intake up when the store dies; rollups from a stream processor absorb dashboard fan-out', () => {
+    const raw = (replicas = 3) => n('db', 'tsdb', { replicas, capacity_rps: 10000, read_cost: 10 }) // one batch ≈ 10 points
+    const direct = graphOf([...lbApi(25), raw()], [...fe, ['api', 'db']])
+    // services -> Kafka -> 24 writers -> raw store. Dashboards read the raw store, a cache in front of it, or rollups.
+    const streamed = (p: number, db = 3, reads: 'raw' | 'fan' | 'cache' | 'rollups' = 'raw', rollups = 2) => graphOf(
+      [...lbApi(25), n('s', 'kafka', { partitions: p }), n('agg', 'service', { replicas: 24 }), raw(db),
+        ...(reads === 'cache' ? [n('k', 'cache', { hit_ratio: 0.9 })] : []),
+        ...(reads === 'rollups' ? [n('roll', 'stream_processor', { keys: 100000, window_s: 60 }), n('ru', 'tsdb', { replicas: rollups, read_cost: 1 })] : [])],
       [...fe, ['api', 's', { carries: 'write' }], ['s', 'agg'], ['agg', 'db'],
-        ...(cache ? [['api', 'k', { carries: 'read' }], ['k', 'db', { fanout: 'read' }]] as EdgeSpec[] : [['api', 'db', { carries: 'read', ...(readFan ? { fanout: 'read' } : {}) }]] as EdgeSpec[])])
+        ...({
+          raw: [['api', 'db', { carries: 'read' }]],
+          fan: [['api', 'db', { carries: 'read', fanout: 'read' }]],
+          cache: [['api', 'k', { carries: 'read' }], ['k', 'db', { fanout: 'read' }]],
+          rollups: [['s', 'roll'], ['roll', 'ru'], ['api', 'ru', { carries: 'read', fanout: 'read' }]],
+        } as Record<string, EdgeSpec[]>)[reads]])
     const ingest = variant('metrics-ingest', 'ingest')
     expect(passes(direct, ingest)).toBe(true) // passes steady...
     expect(after(direct, ingest, [[10, 1, []], [5, 1, ['db']]])).toBe(false) // ...but not the twist
     expect(passes(streamed(4), ingest)).toBe(false) // 4 readers
     expect(passes(streamed(24), ingest)).toBe(true)
-    expect(passes(streamed(24, 0, 8), ingest)).toBe(false) // over budget
+    expect(passes(streamed(24, 9), ingest)).toBe(false) // over budget
     // Store down: intake stays green (lag builds and is redelivered), then drains after the restore.
     let s = initialSim()
     const full = withDefaults(streamed(24)), t = simTraffic(ingest.traffic)
@@ -490,9 +499,11 @@ describe('classic-design lessons match the simulator', () => {
     expect(s.metrics.s.queue).toBeGreaterThan(20000)
     expect(after(streamed(24), ingest, [[10, 1, []], [5, 1, ['db']], [40, 1, []]])).toBe(true)
     const incident = variant('metrics-ingest', 'incident')
-    expect(passes(streamed(24, 0, 14, true), incident)).toBe(false)
-    expect(passes(streamed(24, 0, 16, true), incident)).toBe(false) // over budget
-    expect(passes(streamed(24, 0.9), incident)).toBe(true)
+    expect(passes(streamed(24, 3, 'fan'), incident)).toBe(false) // 6k queries × 20 series × 10 on 30k
+    expect(passes(streamed(24, 14, 'cache'), incident)).toBe(false) // a cache still leaves 12k raw series reads × 10: over budget
+    expect(passes(streamed(24, 3, 'rollups'), incident)).toBe(true)
+    expect(passes(streamed(24, 3, 'rollups', 1), incident)).toBe(false) // 120k series reads on one 100k node
+    expect(passes(streamed(24, 3, 'rollups', 6), incident)).toBe(false) // over budget
   })
 
   it('job-scheduler: queue the work; at 8k jobs/s a queue and one SQL primary both run out', () => {
@@ -855,12 +866,12 @@ describe('classic-design lessons match the simulator', () => {
   })
 
   it('ad-click-aggregation: count clicks in memory behind a log; billing adds a raw-click consumer group', () => {
-    const agg = (r: number) => n('agg', 'service', { replicas: r, capacity_rps: 5000 })
+    const agg = (r: number) => n('agg', 'stream_processor', { replicas: r, capacity_rps: 5000, keys: 100000, window_s: 60 })
     const perClick = (store: SavedNode) => graphOf([...lbApi(25), store], [...fe, ['api', store.id]])
-    // services -> Kafka (clicks) -> aggregators (no edge out: the flush isn't modeled); services -> SQL (dashboard reads)
+    // services -> Kafka (clicks) -> aggregators -> SQL (one row per ad per minute); services -> SQL (dashboard reads)
     const logged = (p: number, r: number, nodes: SavedNode[] = [], edges: EdgeSpec[] = []) => graphOf(
       [...lbApi(25), n('s', 'kafka', { partitions: p }), agg(r), n('db', 'sql_db'), ...nodes],
-      [...fe, ['api', 's', { carries: 'write' }], ['s', 'agg'], ['api', 'db', { carries: 'read' }], ...edges])
+      [...fe, ['api', 's', { carries: 'write' }], ['s', 'agg'], ['agg', 'db'], ['api', 'db', { carries: 'read' }], ...edges])
     const archived = (p: number, w: number, raw = n('raw', 'wide_column')) =>
       logged(p, 5, [n('arch', 'service', { replicas: w }), raw], [['s', 'arch'], ['arch', 'raw']])
     const at = (d: Design, v: Variant, phases: [number, string[], Record<string, number>?][] = [[15, []]]) => {
@@ -884,14 +895,17 @@ describe('classic-design lessons match the simulator', () => {
     expect(at(logged(4, 4), dash).metrics.agg.rho).toBeCloseTo(0.98, 2)
     const ok = at(logged(5, 5), dash)
     expect(ok.metrics.api.rho).toBeCloseTo(0.8, 2)
-    expect(ok.metrics.db.rho).toBeCloseTo(0.08, 2)
+    expect(ok.metrics.db.rho).toBeCloseTo(0.41, 2) // 400 dashboard reads + 100k ads / 60 s = 1.67k rows/s
+    expect(ok.metrics.db.lambda).toBeCloseTo(400 + 100000 / 60, -1)
     expect(at(logged(4, 4), dash).global.costHr).toBeCloseTo(4.06, 2)
     expect(at(logged(8, 8), dash).global.costHr).toBeCloseTo(4.46, 2)
     expect(at(logged(9, 9), dash).global.costHr).toBeCloseTo(4.56, 2)
     expect(passes(logged(9, 9), dash)).toBe(false) // over budget
     expect(backlog(at(logged(2, 6), dash))).toBeCloseTo(144000, -3) // 2 readers
-    const flushed = logged(6, 6, [], [['agg', 'db']]) // the flush drawn as an edge carries every click
-    expect(backlog(at(flushed, dash))).toBeGreaterThan(200000)
+    // A plain service as the aggregator passes on every click: the "flush" carries 19.6k writes/s into SQL.
+    const plain = graphOf([...lbApi(25), n('s', 'kafka', { partitions: 6 }), n('agg', 'service', { replicas: 6, capacity_rps: 5000 }), n('db', 'sql_db')],
+      [...fe, ['api', 's', { carries: 'write' }], ['s', 'agg'], ['agg', 'db'], ['api', 'db', { carries: 'read' }]])
+    expect(backlog(at(plain, dash))).toBeGreaterThan(200000)
     // Twist part 1: one aggregator down 10 s. With 5 on 5 partitions, one survivor owns 2 (7.8k/s on 5k): 28k behind,
     // gone after the restore. 4 (ρ 0.98) fall 48k behind and drain at 400/s. 8 partitions split evenly over 4 or 5: no lag.
     const one: [number, string[], Record<string, number>?][] = [[10, []], [10, [], { agg: 1 }]]
@@ -910,7 +924,7 @@ describe('classic-design lessons match the simulator', () => {
     expect(after(logged(5, 5), dash, crash)).toBe(true)
     expect(backlog(at(logged(4, 4), dash, [[10, []], [10, ['agg']], [60, []]]))).toBeCloseTo(172000, -3)
     expect(after(logged(4, 4), dash, crash)).toBe(false)
-    const direct = graphOf([...lbApi(25), agg(5), n('db', 'sql_db')], [...fe, ['api', 'agg', { carries: 'write' }], ['api', 'db', { carries: 'read' }]])
+    const direct = graphOf([...lbApi(25), agg(5), n('db', 'sql_db')], [...fe, ['api', 'agg', { carries: 'write' }], ['agg', 'db'], ['api', 'db', { carries: 'read' }]])
     expect(passes(direct, dash)).toBe(true) // no log: passes steady...
     expect(at(direct, dash).global.costHr).toBeCloseTo(3.53, 2)
     expect(at(direct, dash, [[10, []], [10, ['agg']]]).global.errorPct).toBeGreaterThan(97) // ...not the crash
