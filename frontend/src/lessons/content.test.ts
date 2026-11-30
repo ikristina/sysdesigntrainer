@@ -190,6 +190,12 @@ describe('lessons match the simulator', () => {
     expect(passes(cass(3), v)).toBe(false)   // enough for writes/s, 1.4 TB of disk
     expect(passes(cass(75), v)).toBe(true)   // 35 TB, $14.50/hr
     expect(passes(cass(100), v)).toBe(false) // $18.80/hr
+    // DynamoDB on demand: storage fits (managed), but 6k writes/s × $0.625/M = $13.50/hr in requests breaks the budget.
+    const ddb = run(chain(n('c', 'client'), n('api', 'service', { replicas: 16 }), n('db', 'dynamodb', { record_kb: 0.5, retention_days: 31 })),
+      v.traffic.rps, v.traffic.read_ratio, [], 15, undefined, simTraffic(v.traffic))
+    const byLabel = Object.fromEntries(checks(ddb, v.success).map((c) => [c.label, c.ok]))
+    expect(byLabel['data fits on disk']).toBe(true)
+    expect(byLabel['cost under $16/hr']).toBe(false)
   })
 
   it('url-shortener write-heavy twist: the batch backlog check goes red until workers keep up', () => {

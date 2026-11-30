@@ -14,6 +14,11 @@ export const DEFAULT_TIMEOUT_MS = 1000
 
 export const num = (v: ParamValue | undefined, fallback: number) => (typeof v === 'number' ? v : fallback)
 export const total = (f: Flow) => f.read + f.write
+
+/** GB a store would hold if writes kept arriving at this rate: writes/s × `record_kb` × `retention_days` × copies.
+ *  0 while retention_days is 0 (the disk check is off). Used by store.ts (disk) and the engine (storage price). */
+export const storedGb = (params: Record<string, ParamValue>, writeRps: number, copies: number) =>
+  (writeRps * num(params.record_kb, 1) * 1e3 * num(params.retention_days, 0) * 86_400 * copies) / 1e9
 export const NONE: Flow = { read: 0, write: 0 }
 
 /** Service rate μ = replicas × capacity_rps. Blocks without capacity never saturate. Killed = 0. */

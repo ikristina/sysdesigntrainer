@@ -45,10 +45,11 @@ export function ParamPanel() {
   )
 }
 
-const priceOf = ({ cost, costPer, requestCost, transferCost }: BlockDef) => [
+const priceOf = ({ cost, costPer, requestCost, transferCost, storageCost }: BlockDef) => [
   cost > 0 || !requestCost ? `$${Number(cost.toPrecision(3))}/${costPer ?? 'replica'}-hr` : '',
   requestCost ? `$${requestCost.read}/M reads, $${requestCost.write}/M writes` : '',
   transferCost ? `$${transferCost}/GB sent` : '',
+  storageCost ? `$${storageCost}/GB-month stored` : '',
 ].filter(Boolean).join(' + ')
 
 // What makes this product different, and where its numbers come from.

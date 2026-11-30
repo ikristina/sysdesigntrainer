@@ -14,14 +14,14 @@ type Preset = {
   params?: Record<string, ParamValue>  // new defaults for params (the base's or addParams)
   addParams?: ParamDef[]               // params the generic block doesn't have
   dropParams?: string[]                // params the product doesn't have (Memcached: no persistence)
-} & Pick<BlockDef, 'cost' | 'costPer' | 'requestCost' | 'transferCost'> & Omit<Product, 'base' | 'logo' | 'badge'>
+} & Pick<BlockDef, 'cost' | 'costPer' | 'requestCost' | 'transferCost' | 'storageCost'> & Omit<Product, 'base' | 'logo' | 'badge'>
 
 export function presetBlock(p: Preset): BlockDef {
   const params = [...p.base.params.filter((d) => !p.dropParams?.includes(d.key)), ...(p.addParams ?? [])]
     .map((d) => (p.params && d.key in p.params ? { ...d, default: p.params[d.key] } : d))
   return {
     ...p.base, type: p.id, label: p.label, params, simBehavior: p.simBehavior ?? p.base.simBehavior,
-    cost: p.cost, costPer: p.costPer, requestCost: p.requestCost, transferCost: p.transferCost,
+    cost: p.cost, costPer: p.costPer, requestCost: p.requestCost, transferCost: p.transferCost, storageCost: p.storageCost,
     product: {
       base: p.base.type, logo: p.logo && { path: p.logo.path, hex: `#${p.logo.hex}` }, badge: p.badge,
       facts: p.facts, sources: p.sources, estimates: p.estimates, notes: p.notes, memoryGb: p.memoryGb,

@@ -31,6 +31,17 @@ describe('simulator', () => {
     expect(off.metrics.db.rho).toBeCloseTo(0.1) // 6k of 3 × 20k ops/s
   })
 
+  it('managed storage: DynamoDB with days kept never runs out of disk and bills per GB-month', () => {
+    // 6k writes/s × 0.5 KB × 32 days = 8.29 TB stored (one billed copy) × $0.25/GB-month ÷ 730 h = $2.84/hr.
+    // Writes on demand: 6k/s × 3600 × $0.625/M = $13.50/hr.
+    const d = (days: number) => design([node('c', 'client'), node('db', 'dynamodb', { record_kb: 0.5, retention_days: days })], [['c', 'db']])
+    const on = run(d(32), { rps: 6000, readRatio: 0 })
+    expect(on.metrics.db.note).toBe('stores 8.3 TB')
+    expect(on.metrics.db.disk).toBe(0)
+    expect(on.global.costHr).toBeCloseTo(13.5 + 2.84, 1)
+    expect(run(d(0), { rps: 6000, readRatio: 0 }).global.costHr).toBeCloseTo(13.5, 1)
+  })
+
   it('under capacity: ρ = λ/μ, no errors, many parallel servers barely queue', () => {
     const s = run(simple(), { rps: 1000 })
     expect(s.metrics.s.rho).toBeCloseTo(0.5)

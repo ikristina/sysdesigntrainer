@@ -6,7 +6,7 @@ import { registry } from '../blocks'
 import type { ParamValue } from '../blocks/types'
 import type { Design, SavedEdge } from '../design'
 import { handlers } from './handlers'
-import { CROSS_AZ_MS, CROSS_REGION_MS, failAll, NONE, num, total } from './handlers/common'
+import { CROSS_AZ_MS, CROSS_REGION_MS, failAll, NONE, num, storedGb, total } from './handlers/common'
 import { TRAFFIC_DEFAULTS, type Fanout, type Flow, type HandlerOutput, type NodeMetrics, type NodeState, type SimNode, type Traffic } from './types'
 
 export const TICK_S = 0.1 // seconds of sim time per step; the app runs 10 steps per second in real time
@@ -245,8 +245,10 @@ function costPerHour(design: Design) {
   return sum
 }
 
-/** $/hour for per-request pricing (SQS, DynamoDB on-demand, S3) and per-GB transfer (CloudFront)
- *  at the current request rates. */
+const HOURS_PER_MONTH = 730 // 365 × 24 ÷ 12
+
+/** $/hour for per-request pricing (SQS, DynamoDB on-demand, S3), per-GB transfer (CloudFront) and
+ *  per-GB storage (DynamoDB, with Days on disk set) at the current request rates. */
 function requestCostPerHour(design: Design, inbound: Map<string, Flow>, payloadKb: number) {
   let sum = 0
   for (const n of design.nodes) {
@@ -254,6 +256,7 @@ function requestCostPerHour(design: Design, inbound: Map<string, Flow>, payloadK
     if (!def || !f) continue
     if (def.requestCost) sum += ((f.read * def.requestCost.read + f.write * def.requestCost.write) * 3600) / 1e6
     if (def.transferCost) sum += ((f.read * payloadKb * 3600) / 1e6) * def.transferCost // KB/s -> GB/hr
+    if (def.storageCost) sum += (storedGb(n.params, f.write, 1) * def.storageCost) / HOURS_PER_MONTH
   }
   return sum
 }

@@ -31,6 +31,7 @@ export type BlockDef = {
   costPer?: 'partition' // cost is per partition/shard (Kinesis) instead of per replica
   requestCost?: { read: number; write: number } // USD per million requests arriving at the block (SQS, DynamoDB, S3)
   transferCost?: number // USD per GB of read responses it sends out (CDN egress), at the traffic's payload size
+  storageCost?: number  // USD per GB-month stored (managed stores), from record_kb × retention_days at the current write rate
   product?: Product    // set on product presets (blocks/presets/)
 }
 
@@ -68,5 +69,10 @@ export const capacity = (d: number): ParamDef =>
   ({ key: 'capacity_rps', label: 'Capacity / replica', default: d, min: 1, max: 10_000_000, unit: 'rps' })
 export const latency = (d: number): ParamDef =>
   ({ key: 'base_latency_ms', label: 'Base latency', default: d, min: 0, max: 60_000, unit: 'ms' })
+// Storage estimate params (sim/handlers/store.ts). Days on disk 0 = no storage check.
+export const recordKb = (d = 1): ParamDef =>
+  ({ key: 'record_kb', label: 'Record size', default: d, min: 0.01, max: 10_000, unit: 'KB' })
+export const retentionDays = (): ParamDef =>
+  ({ key: 'retention_days', label: 'Days on disk (0 = off)', default: 0, min: 0, max: 36_500, unit: 'days' })
 export const timeout = (d = 1000): ParamDef =>
   ({ key: 'timeout_ms', label: 'Timeout', default: d, min: 1, max: 120_000, unit: 'ms' })
