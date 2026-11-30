@@ -11,3 +11,10 @@ Entry format (append, newest last):
 - real system: <what would happen>
 - suggest: lesson change: <new twist wording> | capability: <smallest sim change that models it>
 ```
+
+## url-shortener: cost limit ignores storage (disk isn't modeled)
+- twist: none. The write-heavy variant itself: 6k writes/s at peak, "cost < $3.50/hr".
+- sim does: sizes and prices stores for throughput only. 3 Cassandra nodes (~$0.52/hr) pass, because nothing counts bytes on disk.
+- real system: 6k writes/s × 500 B is ~300 GB/day. With a 30-day TTL and RF 3 that's ~27 TB of live data, and ~36 TB on disk: expired data stays a tombstone for `gc_grace_seconds` (10 days by default) before compaction frees it. That's ~40+ nodes at ~1 TB each, or ~80 of the i4i.large the preset prices (~468 GB local SSD, unverified). Either way ~$10–15/hr for Cassandra alone, well over the budget. Without a TTL it's 360 TB/year.
+- suggest: lesson change: say in the requirements that the budget covers serving capacity only, and ask for the storage estimate and real node count as a written answer (estimation step) | capability: a `disk_gb` param per store node plus a storage-growth estimate (writes/s × record size × retention × RF) that turns the node red when the data doesn't fit.
+- done 2026-11-30: wide-column blocks have `record_kb`, `retention_days` (0 = off) and `disk_gb` (`sim/handlers/store.ts`), and the write-heavy requirements say the budget covers serving only. Not a pass/fail check, so the budget still passes with 3 nodes.

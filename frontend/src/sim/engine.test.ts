@@ -18,6 +18,19 @@ const simple = (svc: Record<string, number> = {}, client: Record<string, number>
   design([node('c', 'client', client), node('s', 'service', svc)], [['c', 's']])
 
 describe('simulator', () => {
+  it('disk check: a wide-column store with days kept shows data on disk vs its disk, and goes red past it', () => {
+    // 6k writes/s × 0.5 KB × 40 days × 3 copies = 31.1 TB, on 3 nodes × 468 GB = 1.4 TB.
+    const d = (days: number) => design([node('c', 'client'),
+      node('db', 'cassandra', { replicas: 3, record_kb: 0.5, retention_days: days })], [['c', 'db']])
+    const on = run(d(40), { rps: 6000, readRatio: 0 })
+    expect(on.metrics.db.note).toBe('disk 31.1 TB of 1.4 TB')
+    expect(on.metrics.db.rho).toBeCloseTo(31_104 / 1404, 1)
+    expect(on.global.errorPct).toBeCloseTo(0) // a sizing check: requests still succeed
+    const off = run(d(0), { rps: 6000, readRatio: 0 })
+    expect(off.metrics.db.note).toBeUndefined()
+    expect(off.metrics.db.rho).toBeCloseTo(0.1) // 6k of 3 × 20k ops/s
+  })
+
   it('under capacity: ρ = λ/μ, no errors, many parallel servers barely queue', () => {
     const s = run(simple(), { rps: 1000 })
     expect(s.metrics.s.rho).toBeCloseTo(0.5)

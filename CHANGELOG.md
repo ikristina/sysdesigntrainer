@@ -4,6 +4,8 @@ What's new in System Design Trainer, newest first. Full detail: `git log`.
 
 ## 2026-11-30
 
+- **Disk check on wide-column stores:** set **Record size** and **Days on disk** on a wide-column or Cassandra block and it shows how much data it would hold at the current write rate (3 copies) against its disk, and goes red when the data doesn't fit. Cassandra nodes come with 468 GB (an i4i.large).
+- **URL shortener, write-heavy:** a new check, batch backlog under 10k messages, so the 20k twist goes red when the batch workers fall behind instead of staying all green.
 - **Lessons by study order:** the lesson menu is grouped into 1 · Start here, 2 · Core and 3 · Deep cuts, with ✓ next to the ones you've passed. Each lesson shows its topics (caching, queues, consistency...). Put your own order in `solutions/my-order.json` (not committed).
 - **Solution notes:** a new box in every lesson for your final answer.
 - **Notes survive any browser:** with the backend running, a lesson's step notes and solution notes are saved to `solutions/<lesson>.md` on your machine (not committed). Opening the lesson in another browser loads them from there.

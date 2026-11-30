@@ -158,7 +158,7 @@ frontend/
         common.ts         queueStep() (the queue model), latency formula, helpers
         index.ts          simBehavior name -> handler
         client.ts service.ts balancer.ts cache.ts sql.ts queue.ts stream.ts partitioned.ts consensus.ts
-                          pubsub.ts connections.ts window.ts tsdb.ts
+                          pubsub.ts connections.ts window.ts tsdb.ts store.ts
     panels/
       Palette.tsx         left panel: draggable tiles grouped by category (generic tiles, then products), in the block's pastel fill
       ParamPanel.tsx      right column, bottom: param inputs with min/max validation; price, facts, sources.
@@ -335,6 +335,7 @@ What each behavior does:
 |---|---|---|
 | `client` | Client | Sends its share of the global rps (split evenly between clients), plus retries (limited by `retry_budget`, spread by `backoff`). |
 | `service` / `kv` / `passthrough` | Service, Worker, Function, LLM, Embeddings, NoSQL-style stores, Blob, DNS | One queue in front of `μ`; each request calls **every** child. |
+| `kv` disk check | Wide-column, Cassandra preset | Off while `retention_days` is 0. Otherwise the note shows data on disk if writes kept this rate: writes/s × `record_kb` × days × 3 copies (fewer with fewer nodes), against `replicas × disk_gb`. Past the disk, ρ shows disk used ÷ disk and the block goes red. Requests still succeed: it's a sizing check. |
 | `balancer` | Load balancer | Like a service, then splits evenly across the children that are alive. |
 | `gateway` | API gateway | Drops traffic above `rate_limit_rps`, then balances. |
 | `cache` | Cache, CDN | Serves `hit_ratio` of reads; misses and writes go downstream. With `invalidate`, writes lower the effective hit ratio. Killed with `when_down: bypass`, it passes everything downstream (cache-aside fallback). |

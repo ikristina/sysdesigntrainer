@@ -186,6 +186,22 @@ describe('lessons match the simulator', () => {
     expect(passes(chain(n('c', 'client'), n('api', 'service', { replicas: 16 }), n('db', 'kv')), v)).toBe(true)
   })
 
+  it('url-shortener write-heavy twist: the batch backlog check goes red until workers keep up', () => {
+    const v = variant('url-shortener', 'write-heavy')
+    // Reads to the service, writes through Kafka to workers at 1k/s each, 32 partitions.
+    const batch = (workers: number) => graphOf([
+      n('c', 'client'), n('gw', 'api_gateway', { rate_limit_rps: 25_000 }), n('api', 'service', { replicas: 10 }),
+      n('kafka', 'stream', { partitions: 32 }), n('w', 'worker', { replicas: workers, capacity_rps: 1000 }), n('db', 'kv', { replicas: 4 }),
+    ], [['c', 'gw'], ['gw', 'api', { carries: 'read' }], ['gw', 'kafka', { carries: 'write' }], ['kafka', 'w'], ['api', 'db'], ['w', 'db']])
+    const backlogOk = (workers: number, rps: number) => {
+      const s = run(batch(workers), rps, v.traffic.read_ratio)
+      return checks(s, v.success).find((c) => c.label.startsWith('backlog'))!.ok
+    }
+    expect(backlogOk(8, 10_000)).toBe(true)   // 6k writes/s, 8k/s of workers
+    expect(backlogOk(8, 20_000)).toBe(false)  // 12k/s against 8k/s: lag grows 4k a second
+    expect(backlogOk(16, 20_000)).toBe(true)
+  })
+
   it('p99-fix: the starter fails with p99 in seconds; a bigger pool fixes it within budget', () => {
     const start = graph(lesson('p99-fix').starter_graph!)
     const cheap = variant('p99-fix', 'cheap-fix')

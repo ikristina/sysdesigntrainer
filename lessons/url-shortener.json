@@ -15,9 +15,9 @@
     },
     {
       "id": "write-heavy",
-      "requirements": ["A partner bulk-creates links: 60% writes", "10k rps peak", "p99 < 250 ms", "errors < 0.1%", "cost < $3.50/hr"],
+      "requirements": ["A partner bulk-creates links: 60% writes", "10k rps peak", "p99 < 250 ms", "errors < 0.1%", "batch backlog < 10k messages (about a second of work)", "cost < $3.50/hr (serving only: size the disk separately, e.g. Days on disk on a wide-column store)"],
       "traffic": { "rps": 10000, "read_ratio": 0.4 },
-      "success": { "p99_ms": 250, "error_pct": 0.1, "max_cost_hr": 3.5 },
+      "success": { "p99_ms": 250, "error_pct": 0.1, "max_cost_hr": 3.5, "max_backlog": 10000 },
       "twist": "The partner doubles their import rate: 20k rps at the same mix. Apply with set_traffic(rps=20000)."
     }
   ],
