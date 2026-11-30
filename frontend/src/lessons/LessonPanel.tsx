@@ -2,6 +2,7 @@
 // guide and notes, hints). StepNav: step pills in the header. SuccessPanel: right column
 // (success criteria, cost meter, pass status).
 import { fmtPct } from '../display'
+import { TextEditor } from '../panels/TextEditor'
 import { useSim } from '../simStore'
 import { checks, explainers, STEP_GUIDE } from './content'
 import { active, goStep, HOLD_S, isPassed, runLoadTest, setNote, setVariant, showHint, useLesson } from './lessonStore'
@@ -38,9 +39,8 @@ export function LessonPanel() {
           <button className="btn sk btn--dark" onClick={runLoadTest}>▶ Run load test</button>
         )}
         {step === 'twist' && <p className="lesson__twist">{req.twist ?? 'No twist for this variant.'}</p>}
-        <textarea className="lesson__notes" rows={6} value={progress.notes[step] ?? ''}
-          aria-label={`${guide.title} notes`} placeholder="Your notes (Claude can read them)"
-          onChange={(e) => setNote(step, e.target.value)} />
+        <TextEditor rows={6} value={progress.notes[step] ?? ''} label={`${guide.title} notes`}
+          placeholder="Your notes (Claude can read them)" onChange={(v) => setNote(step, v)} />
         <div className="explainer__nav">
           <button className="btn sk" disabled={progress.step === 0} onClick={() => goStep(progress.step - 1)}>← Back</button>
           <button className="btn sk" disabled={progress.step === lesson.steps.length - 1} onClick={() => goStep(progress.step + 1)}>Next step →</button>

@@ -8,6 +8,7 @@ import { fromDesign, toDesign } from '../design'
 import { fmtMs, fmtPct, fmtRps } from '../display'
 import { explainers } from '../lessons/content'
 import { ttydUp } from '../link'
+import { TextEditor } from '../panels/TextEditor'
 import { SimContext, type SimView } from '../simStore'
 import {
   loadSide, pause, play, reset, scenarioOf, selectScenario, setSpeed, setVerdict, showHint, sides, useCompare, type Side,
@@ -69,10 +70,10 @@ export function ComparePanel() {
           <ul className="lesson__reqs">{l.questions.map((q) => <li key={q}>{q}</li>)}</ul>
         </>
       )}
-      <label className="field">Verdict (no overall winner: it depends on the requirements)
-        <textarea className="lesson__notes" rows={7} value={st.verdict} onChange={(e) => setVerdict(e.target.value)}
+      <div className="field">Verdict (no overall winner: it depends on the requirements)
+        <TextEditor rows={7} value={st.verdict} onChange={setVerdict} label="Verdict"
           placeholder="When would you pick A? When B? Ask Claude to challenge it." />
-      </label>
+      </div>
       {l && (
         <>
           {st.hints > 0 && (

@@ -2,6 +2,11 @@
 
 What's new in System Design Trainer, newest first. Full detail: `git log`.
 
+## 2026-11-30
+
+- **Resize the side panels:** drag the border between a side panel and the canvas. The width is remembered.
+- **Big editor for notes:** ⤢ on a lesson step's notes or the compare verdict opens a large editor with a markdown preview.
+
 ## 2026-11-27
 
 - **Split traffic at a gateway or load balancer.** Click a connection out of one and set **Share %**: e.g. API 10, Kafka (writes only) 90 sends every read and 10% of writes to the API, 90% of writes to Kafka. Connections without a share split what's left evenly.

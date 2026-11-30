@@ -19,6 +19,7 @@ import { setRun, useQuiz } from './quiz/quiz'
 import { MetricsPanel } from './panels/MetricsPanel'
 import { Palette } from './panels/Palette'
 import { ParamPanel } from './panels/ParamPanel'
+import { Splitter } from './panels/Splitter'
 import { TerminalPanel } from './panels/TerminalPanel'
 import { TrafficBar } from './panels/TrafficBar'
 import { ttydUp } from './link'
@@ -103,6 +104,7 @@ export default function App() {
           : compare ? <div className="left"><ComparePanel /></div>
           : mode.kind === 'lesson' ? <div className="left"><LessonPanel /><Palette /></div>
             : <Palette />}
+        <Splitter side="left" />
         <div className="center">
           {compare ? <CompareView /> : <main className="canvas">
             <Canvas readOnly={explainer} />
@@ -110,6 +112,7 @@ export default function App() {
           </main>}
           {terminal && <TerminalPanel onClose={() => setTerminal(false)} />}
         </div>
+        <Splitter side="right" />
         {side === 'notes' ? <NotesPanel /> : side === 'quiz' ? <QuizPanel /> : <aside className="inspector">
           {compare ? <CompareTable /> : <MetricsPanel p99Target={mode.kind === 'lesson' && lessonState.lesson ? active(lessonState).success.p99_ms : undefined} />}
           {mode.kind === 'lesson' && <SuccessPanel />}

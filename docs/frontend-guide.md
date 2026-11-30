@@ -166,6 +166,8 @@ frontend/
       TrafficBar.tsx      header: traffic and read/write sliders, More ▾ (hot key, payload KB, followers, following),
                           Spike, Kill/Restore, Partition/Heal, Run/Pause, Reset
       TerminalPanel.tsx   under the canvas: ttyd iframe, or how to start it; link status line
+      Splitter.tsx        drag handle between columns; sets --left-w / --right-w on <html>, remembered
+      TextEditor.tsx      notes textarea + ⤢ big editor (<dialog>) with markdown preview (notes/notes.ts renderNote)
     lessons/
       content.ts          loads lessons/*.json (split into lessons and compareLessons), explainers/*.json and graphs;
                           types; checks(); step titles + prompts

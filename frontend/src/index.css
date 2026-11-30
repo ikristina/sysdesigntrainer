@@ -36,7 +36,7 @@ body { margin: 0; background: var(--paper); }
 .traffic__pop .traffic__ctl { justify-content: space-between; }
 
 .body { flex: 1; display: flex; min-height: 0; }
-.palette { width: 230px; padding: 16px; border-right: 2px solid var(--ink); overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+.palette { width: var(--left-w, 230px); flex-shrink: 0; padding: 16px; border-right: 2px solid var(--ink); overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
 .palette__group { display: flex; flex-direction: column; gap: 6px; }
 .palette__items { display: flex; flex-wrap: wrap; gap: 6px; }
 .tile { font-size: 12px; padding: 5px 9px; background: var(--panel); border: 1.5px solid var(--ink); cursor: grab; user-select: none; }
@@ -67,7 +67,7 @@ body { margin: 0; background: var(--paper); }
 .terminal__help pre { color: var(--term-accent); margin: 6px 0 12px; white-space: pre-wrap; }
 .terminal__help .btn { color: var(--ink); }
 
-.inspector { width: 300px; padding: 18px; border-left: 2px solid var(--ink); background: var(--panel); overflow-y: auto; display: flex; flex-direction: column; gap: 18px; }
+.inspector { width: var(--right-w, 300px); flex-shrink: 0; padding: 18px; border-left: 2px solid var(--ink); background: var(--panel); overflow-y: auto; display: flex; flex-direction: column; gap: 18px; }
 .stack { display: flex; flex-direction: column; gap: 14px; }
 .inspector__title { font-size: 18px; font-weight: 800; }
 .field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
@@ -167,7 +167,7 @@ button.pip:hover { outline: 1.5px solid var(--ink); outline-offset: 1px; }
 .explainer a, .lesson a { color: var(--violet); font-size: 13px; }
 .explainer a:hover, .lesson a:hover { color: var(--violet-hover); }
 /* .body > so this doesn't also hit React Flow's own .left class (its zoom controls panel). */
-.body > .left { display: flex; flex-direction: column; border-right: 2px solid var(--ink); overflow-y: auto; width: 300px; }
+.body > .left { display: flex; flex-direction: column; border-right: 2px solid var(--ink); overflow-y: auto; width: var(--left-w, 300px); flex-shrink: 0; }
 .body > .left .palette { border-right: none; width: auto; overflow: visible; }
 .lesson { padding: 16px; border-bottom: 2px solid var(--ink); font-size: 13px; }
 .lesson p { margin: 0; }
@@ -187,7 +187,7 @@ button.pip:hover { outline: 1.5px solid var(--ink); outline-offset: 1px; }
 .success { font-size: 13px; }
 .success .ok { color: var(--ok-text); font-weight: 700; }
 .success .bad { color: var(--coral-text); font-weight: 700; }
-.palette.explainer { width: 280px; }
+.palette.explainer { width: var(--left-w, 280px); }
 /* Shapes with a lid (cylinders, bucket): start the label below it. */
 .shape--cylinder .block-node__label, .shape--bucket .block-node__label { padding-top: 19px; }
 
@@ -237,7 +237,19 @@ button.pip:hover { outline: 1.5px solid var(--ink); outline-offset: 1px; }
 .compare__next p { margin: 6px 0 0; }
 
 /* 📓 Study notes panel (notes/NotesPanel.tsx): replaces the inspector while open. */
-.notes { width: 440px; }
+.notes { width: var(--right-w, 440px); }
+/* Column resize handle: sits over the column border (negative margins), wider than it looks. */
+.splitter { width: 8px; margin: 0 -4px; z-index: 5; cursor: ew-resize; touch-action: none; flex-shrink: 0; }
+.splitter:hover { background: var(--select-ring); }
+/* Notes textarea + the ⤢ button for the big markdown editor. */
+.text-editor { position: relative; display: flex; flex-direction: column; }
+.text-editor__open { position: absolute; top: 4px; right: 4px; background: var(--panel); border: 1px solid var(--ink-faint); border-radius: 4px; cursor: pointer; font-size: 13px; line-height: 1; padding: 2px 5px; color: var(--ink); }
+.text-editor__dialog { width: min(1100px, 92vw); height: 80vh; padding: 16px; border: 2px solid var(--ink); border-radius: 8px; background: var(--panel); color: var(--ink); }
+.text-editor__dialog[open] { display: flex; flex-direction: column; gap: 10px; }
+.text-editor__dialog::backdrop { background: rgb(0 0 0 / 0.35); }
+.text-editor__panes { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.text-editor__panes .lesson__notes { resize: none; font-size: 14px; }
+.text-editor__preview { overflow-y: auto; border: 1.5px dashed var(--ink-faint); border-radius: 4px; padding: 6px 12px; }
 .notes__cat { display: flex; flex-direction: column; gap: 6px; }
 .note { border: 1.5px dashed var(--line-faint); padding: 8px 10px; }
 .note summary { cursor: pointer; font-weight: 600; }
@@ -247,7 +259,7 @@ button.pip:hover { outline: 1.5px solid var(--ink); outline-offset: 1px; }
 .note__body code { background: var(--hover); padding: 0 3px; }
 
 /* 🧠 Quiz panel (quiz/QuizPanel.tsx): replaces the inspector while open, like notes. */
-.quiz { width: 440px; }
+.quiz { width: var(--right-w, 440px); }
 .quiz__topic, .quiz__choice { text-align: left; white-space: normal; }
 .quiz__q { font-weight: 600; margin: 4px 0; }
 .quiz__choice:disabled { opacity: 1; cursor: default; }
