@@ -4,7 +4,7 @@
   "mode": "full",
   "tier": 2,
   "topics": ["caching", "rate-limiting"],
-  "brief": "Design ticket sales for a huge concert, or a sneaker drop. Reads are people loading the event page and seat map; writes are buy attempts. Buy attempts must go to the primary database so nothing is oversold.",
+  "brief": "Design ticket sales for a huge concert, or a sneaker drop. Reads are people loading the event page and seat map; writes are buy attempts. Buy attempts must go to the primary database and take stock in one atomic update (decrement only if stock is left), never read-then-write, so nothing is oversold.",
   "variants": [
     {
       "id": "onsale",

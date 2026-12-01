@@ -4,6 +4,7 @@ What's new in System Design Trainer, newest first. Full detail: `git log`.
 
 ## 2026-12-01
 
+- **Lesson fixes, checked against *Designing Data-Intensive Applications*:** ledger no longer suggests a multi-writer database for exact balances, and its cross-shard twist says distributed SQL runs two-phase commit inside itself. A ticket hold in Redis can't stop a double sale (the seat needs a DB constraint). Flash-sale buys take stock in one atomic update. Hot-key write sharding helps writes only. Smaller wording fixes in chat, postgres-vs-cockroachdb, kv-store, job-scheduler and kafka-vs-sqs.
 - **Claude brings in your books while tutoring:** at the design, twist and postmortem steps, when you choose between strategies (leader style, quorum size, isolation level, delivery guarantee), Claude names the trade-off your library's books describe and cites the page or chapter. Needs books in `library/`.
 - **Your own library:** put your system design books and articles in `library/` with `library/add.sh <file>` (PDF, EPUB, text or Markdown), and Claude checks facts against them and cites the page or chapter. They stay on your machine: the folder is gitignored. See README, "Your library".
 - **Study notes are yours now:** `docs/study-notes.md` is no longer committed. Copy `docs/study-notes_example.md` to start it (README, Setup). Until you do, 📓 Notes shows the example.

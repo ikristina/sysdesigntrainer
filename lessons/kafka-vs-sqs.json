@@ -79,7 +79,7 @@
   ],
   "hints": [
     "In the growth scenario, how many workers are busy on each side?",
-    "A Kafka partition is read by one consumer per group. With 12 partitions, workers 13 to 30 sit idle. SQS lets every worker take messages.",
+    "In a classic Kafka consumer group, a partition is read by one consumer. With 12 partitions, workers 13 to 30 sit idle. SQS lets every worker take messages.",
     "Kafka needs more partitions (20+) to use 30 workers, and is far cheaper at a steady 2k/s. SQS scales consumers freely but costs per message (batching would cut that up to 10x). Kafka keeps events for replay and orders them per partition; standard SQS does neither."
   ],
   "_notes": "Graph: client -> api (10 x 1k) -> events -> worker (30 x 200/s, $0.10 each). Kafka: 12 partitions, drain = min(30, 12) x 200 = 2.4k/s; $0.63/hr (3 MSK brokers). SQS: drain 30 x 200 = 6k/s; $1.20 per million messages (send + receive + delete, unbatched). Sim cost at 2k/s: Kafka $4.63 vs SQS $12.64/hr (workers $3 + api $1 on both). Growth to 4k/s: Kafka backlog grows 1.6k/s (48k at 40 s), SQS keeps up ($19.29/hr). Outage 10-20 s: both build 20k; SQS drains at 4k/s (done in ~5 s), Kafka at 400/s (4k left at 60 s). Client latency is the same on both: the queue decouples it. Checked in frontend/src/lessons/content.test.ts."
