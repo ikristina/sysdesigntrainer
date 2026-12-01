@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Add a book or article to the private library (everything here but this script is gitignored).
 #   library/add.sh <file.pdf|.epub|.txt|.md> ["Title"]
-# PDFs become text/<name>.txt with "=== page N ===" markers, so a grep hit can be cited by page.
+# The text file is named after the title (or the file name). PDFs become text/<name>.txt with "=== page N ===" markers, so a grep hit can be cited by page.
 # EPUBs have no pages: "=== section N: <heading> ===" markers instead, and headings kept as "# ..." lines.
 set -euo pipefail
 src=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
 title=${2:-$(basename "${src%.*}")}
 cd "$(dirname "$0")"
-name=$(basename "${src%.*}" | tr '[:upper:]' '[:lower:]' | tr -cs '[:alnum:]' '-' | sed 's/^-//; s/-$//')
+name=$(echo "$title" | tr '[:upper:]' '[:lower:]' | tr -cs '[:alnum:]' '-' | sed 's/^-//; s/-$//')
 mkdir -p originals text
 case "$src" in
   *.pdf)
