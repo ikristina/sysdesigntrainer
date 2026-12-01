@@ -53,10 +53,10 @@ docs/         SPEC.md and design notes
 
 ## Library
 `library/` holds the user's system design books and articles as text. Everything in it except `add.sh` is gitignored: the books are copyrighted, so never commit them or quote long passages into tracked files.
-- Before stating a fact in a lesson, quiz, study note or preset, check `library/INDEX.md` for what's there and grep `library/text/` (`grep -n -i -C3 <term>`). Cite title and page: the nearest `=== page N ===` line above the hit.
-- The first time you use a book, add its chapters with their start pages under its row in `INDEX.md`.
+- Before stating a fact in a lesson, quiz, study note or preset, check `library/INDEX.md` for what's there and grep `library/text/` (`grep -n -i -C3 <term>`). Cite title and page: the nearest `=== page N ===` line above the hit. EPUBs have no pages: cite the chapter (the nearest `=== section N: <title> ===` line) and the nearest `## ` heading above the hit.
+- The first time you use a book, add its chapters with their start pages (EPUB: section numbers) under its row in `INDEX.md`.
 - If the library doesn't cover it, say so and verify the fact elsewhere.
-- To add a book: `library/add.sh <file.pdf|.txt|.md> ["Title"]`. A scanned PDF with no text layer needs OCR first (`ocrmypdf`).
+- To add a book: `library/add.sh <file.pdf|.epub|.txt|.md> ["Title"]`. A scanned PDF with no text layer needs OCR first (`ocrmypdf`). A DRM-protected EPUB can't be converted.
 
 ## Weak-spots quiz
 When the user gets something wrong or is clearly unsure, add 1-3 questions on that idea to `quizzes/weak-spots.json` without asking, then say so in one line. Signals: `misses` from the `get_quiz` MCP tool (check it whenever you're helping with the app), a wrong estimate or design choice in a lesson, asking about the same idea twice.
