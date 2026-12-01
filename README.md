@@ -118,6 +118,7 @@ backend/    FastAPI app: websocket mirror (/ws) + MCP server (/mcp) for Claude
 docs/       SPEC.md (full spec), frontend-guide.md, terminal-ttyd.md, mockups/
 lessons/    lesson JSON (including compare lessons)
 explainers/ explainer JSON (+ graphs/: starting designs)
+library/    your own books and articles as text, for Claude to search (gitignored; add with library/add.sh)
 ```
 
 New to frontend? `docs/frontend-guide.md` explains every tool, file and data flow in this project.

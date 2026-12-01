@@ -12,3 +12,6 @@ docs/*.pdf
 solutions/
 # Your study notes. Start from docs/study-notes_example.md (see README, Setup).
 docs/study-notes.md
+# Your books and articles (copyrighted: never commit). Only the add script is tracked.
+library/*
+!library/add.sh
