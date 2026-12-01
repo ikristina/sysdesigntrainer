@@ -334,7 +334,8 @@ What each behavior does:
 | `simBehavior` | Blocks | Behavior |
 |---|---|---|
 | `client` | Client | Sends its share of the global rps (split evenly between clients), plus retries (limited by `retry_budget`, spread by `backoff`). |
-| `service` / `kv` / `passthrough` | Service, Worker, Function, LLM, Embeddings, NoSQL-style stores, Blob, DNS | One queue in front of `μ`; each request calls **every** child. |
+| `service` / `kv` / `passthrough` | Service, Worker, LLM, Embeddings, NoSQL-style stores, Blob, DNS | One queue in front of `μ`; each request calls **every** child. |
+| `function` | Function | Like a service, but its instances share one pool (a request takes any free instance) and nothing queues: past `replicas × capacity_rps` requests are throttled at once, like Lambda's 429. Capacity per instance = 1000 ÷ run time in ms, downstream waits included. |
 | `kv` disk check | Wide-column, Cassandra preset; DynamoDB (via `partitioned`) | Off while `retention_days` is 0. Managed stores (no `disk_gb`, DynamoDB) never run out: the note shows `stores N TB` and the engine adds `storageCost` per GB-month (one billed copy) to cost/hr. Otherwise the note shows data on disk if writes kept this rate: writes/s × `record_kb` × days × 3 copies (fewer with fewer nodes), against `replicas × disk_gb`. Past the disk, ρ shows disk used ÷ disk and the block goes red; the `disk` metric holds that ratio for the lesson's `fits_disk` check. Requests still succeed: it's a sizing check. |
 | `balancer` | Load balancer | Like a service, then splits across the children that are alive: by edge `share`, evenly when no share is set. |
 | `gateway` | API gateway | Drops traffic above `rate_limit_rps`, then balances. |

@@ -4,6 +4,8 @@ What's new in System Design Trainer, newest first. Full detail: `git log`.
 
 ## 2026-11-30
 
+- **New lesson, MCP tools on Lambda:** partner agents call an MCP gateway that runs an interceptor Lambda and a tools Lambda. Two variants: a partner's agent stuck in a loop (rate limit before you pay for every call) and a 2.5 s backend endpoint (size Lambda concurrency with Little's law, raise every timeout). Twists: SSM throttling the config refresh, and the account's 1,000-concurrency pool.
+- **Function block acts like Lambda:** its instances share one pool and requests over Max instances are throttled at once, instead of each instance keeping its own queue. Set Capacity / instance to 1000 ÷ run time in ms, backend waits included.
 - **Function block is priced like Lambda:** no idle cost, ~$1.03 per million requests (requests plus 1 GB × 50 ms of run time). The Cold start field is gone: the sim never used it.
 - **S3 prices storage:** set **Record size** and **Days on disk** and cost/hr adds $0.023 per GB-month. The file sync twist now has you set 4 MB chunks kept 30 days: storing them costs ~$1,000/hr, far more than the PUTs.
 - **Fewer dead fields:** cache TTL and Eviction and LLM Tokens/s are gone. The sim never read them; the cache's hit ratio stands in for TTL and eviction.

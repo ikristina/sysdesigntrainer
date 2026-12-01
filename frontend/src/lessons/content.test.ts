@@ -40,7 +40,7 @@ describe('content files', () => {
       'ad-click-aggregation', 'agent-backend', 'bank-aggregator', 'chat', 'collab-editing', 'consumer-lag', 'doc-pipeline',
       'driver-locations', 'edge-rate-limiter', 'file-sync', 'flash-sale', 'hot-key', 'job-scheduler',
       'kv-store', 'leaderboard', 'ledger', 'llm-cost',
-      'llm-gateway', 'metrics-ingest', 'news-feed', 'notifications', 'p99-fix', 'payments', 'proximity-search', 'rag-search', 'rate-limiter',
+      'llm-gateway', 'mcp-lambda', 'metrics-ingest', 'news-feed', 'notifications', 'p99-fix', 'payments', 'proximity-search', 'rag-search', 'rate-limiter',
       'reddit-place', 'retry-storm', 'ticket-booking', 'typeahead', 'url-shortener', 'video-platform', 'web-crawler',
       'webhooks', 'welcome-emails',
     ])
@@ -621,6 +621,37 @@ describe('classic-design lessons match the simulator', () => {
     for (let i = 0; i < 100; i++) s = step(kafka, s, { traffic: { ...pt, multiplier: 1 }, killed: [] })
     for (let i = 0; i < 100; i++) s = step(kafka, s, { traffic: { ...pt, multiplier: 1 }, killed: [], replicasDown: { w: 1 } })
     expect(s.metrics.q.queue).toBeCloseTo(1556, -2)
+  })
+
+  it('mcp-lambda: a rate limit before tools sheds the loop; a slow backend needs concurrency and long timeouts', () => {
+    const start = graph(lesson('mcp-lambda').starter_graph!)
+    const set = (d: Design, p: Record<string, Record<string, number>>): Design =>
+      ({ ...d, nodes: d.nodes.map((x) => (p[x.id] ? { ...x, params: { ...x.params, ...p[x.id] } } : x)) })
+    // Put a rate-limiting API gateway on one edge of the starter.
+    const limitOn = (edge: string, rps: number): Design => {
+      const e = start.edges.find((x) => x.id === edge)!
+      return { ...start, nodes: [...start.nodes, n('limit', 'api_gateway', { rate_limit_rps: rps })],
+        edges: [...start.edges.filter((x) => x !== e), { id: 'a', source: e.source, target: 'limit' }, { id: 'b', source: 'limit', target: e.target }] }
+    }
+    const loop = variant('mcp-lambda', 'runaway-agent')
+    expect(fails(start, loop)).toContain('p99 under 500 ms')
+    expect(passes(limitOn('agent-gateway', 350), loop)).toBe(true)
+    expect(passes(limitOn('gateway-tools', 350), loop)).toBe(true) // the interceptor still runs for every call
+    expect(fails(limitOn('tools-backend', 350), loop)).toEqual(['p99 under 500 ms', 'cost under $14/hr']) // tools runs every call
+    expect(fails(limitOn('agent-gateway', 250), loop)).toEqual(['errors under 80%'])
+    expect(passes(set(limitOn('agent-gateway', 350), { tools: { replicas: 60 } }), loop)).toBe(false) // throttles
+    expect(passes(set(limitOn('agent-gateway', 350), { registry: { hit_ratio: 0 } }), loop)).toBe(false) // twist: SSM at 40/s
+
+    const slow = variant('mcp-lambda', 'slow-endpoint')
+    const long = (ms: number) => ({ agent: { timeout_ms: ms }, gateway: { timeout_ms: ms }, tools: { timeout_ms: ms } })
+    const sized = (instances: number, ms = 30000) =>
+      set(start, { ...long(ms), backend: { base_latency_ms: 2500 }, tools: { replicas: instances, capacity_rps: 0.4, timeout_ms: ms } })
+    expect(passes(set(start, { backend: { base_latency_ms: 2500 }, tools: { capacity_rps: 0.4 } }), slow)).toBe(false)
+    expect(fails(sized(100), slow)).toContain('errors under 0.5%') // 40/s < 50: throttled (also the twist)
+    expect(passes(sized(130), slow)).toBe(false) // rho 0.96
+    expect(passes(sized(150), slow)).toBe(true)
+    expect(passes(sized(150, 10000), slow)).toBe(true)
+    expect(passes(set(sized(150), { gateway: { timeout_ms: 1000 } }), slow)).toBe(false) // one short timeout on the path
   })
 
   it('edge-rate-limiter: exact forces one central counter, fast forces one per region', () => {

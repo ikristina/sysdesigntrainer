@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "nodes": [
+    { "id": "agent", "type": "client", "position": { "x": 0, "y": 160 }, "params": {} },
+    { "id": "gateway", "type": "service", "position": { "x": 240, "y": 160 },
+      "params": { "replicas": 1, "capacity_rps": 100000, "base_latency_ms": 5 } },
+    { "id": "interceptor", "type": "function", "position": { "x": 480, "y": 40 },
+      "params": { "replicas": 100, "capacity_rps": 50, "base_latency_ms": 20 } },
+    { "id": "registry", "type": "cache", "position": { "x": 720, "y": 0 }, "params": { "hit_ratio": 0.999 } },
+    { "id": "ssm", "type": "service", "position": { "x": 960, "y": 0 },
+      "params": { "replicas": 1, "capacity_rps": 40, "base_latency_ms": 20 } },
+    { "id": "tools", "type": "function", "position": { "x": 480, "y": 280 },
+      "params": { "replicas": 100, "capacity_rps": 6, "base_latency_ms": 20 } },
+    { "id": "backend", "type": "service", "position": { "x": 720, "y": 280 },
+      "params": { "replicas": 2, "capacity_rps": 200, "base_latency_ms": 150 } }
+  ],
+  "edges": [
+    { "id": "agent-gateway", "source": "agent", "target": "gateway" },
+    { "id": "gateway-interceptor", "source": "gateway", "target": "interceptor" },
+    { "id": "gateway-tools", "source": "gateway", "target": "tools" },
+    { "id": "interceptor-registry", "source": "interceptor", "target": "registry" },
+    { "id": "registry-ssm", "source": "registry", "target": "ssm" },
+    { "id": "tools-backend", "source": "tools", "target": "backend" }
+  ]
+}

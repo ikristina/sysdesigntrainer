@@ -4,6 +4,7 @@ import type { Handler } from '../types'
 import { balancer, gateway } from './balancer'
 import { cache } from './cache'
 import { client } from './client'
+import { fn } from './function'
 import { consensus } from './consensus'
 import { partitioned } from './partitioned'
 import { queue } from './queue'
@@ -19,5 +20,5 @@ import { store } from './store'
 export const handlers: Record<string, Handler> = {
   client, balancer, gateway, cache, sql, queue, stream, service, partitioned, consensus,
   pubsub, connections, window: windowed, tsdb,
-  kv: store, passthrough: service,
+  kv: store, passthrough: service, function: fn,
 }
