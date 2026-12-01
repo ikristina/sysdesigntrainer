@@ -29,7 +29,7 @@
   "starter_graph": null,
   "hints": [
     "Of embed, search and generate, which step is slow and expensive, and which are cheap?",
-    "The LLM dominates time and cost: size its pool from requests/s per replica. If many people ask the same thing, can you skip the whole pipeline for them, and where would that cache sit?",
+    "The LLM dominates time and is usually the biggest cost (the vector store isn't free either): size its pool from requests/s per replica. If many people ask the same thing, can you skip the whole pipeline for them, and where would that cache sit?",
     "Long tail: one RAG service that calls embeddings, the vector DB and the LLM; size only the LLM pool, at about 75% busy, and give every hop a long timeout. Trending: a cache can skip all three steps if it sits in the right place. Which requests/s still reach the LLM after it?"
   ],
   "steps": ["requirements", "estimation", "api_and_data_model", "design", "load_test", "twist", "postmortem"],

@@ -38,7 +38,7 @@
   "starter_graph": null,
   "hints": [
     "A position is overwritten 4 seconds later and nobody reads the old one. Does it need a durable row on disk?",
-    "One SQL primary takes about 5k writes/s, so a row per update needs several shards. An in-memory store holding one key per driver (overwrite the latest) takes far more per node. For the global variant: does a rider in Paris ever need a driver in Tokyo?",
+    "In the sim, one SQL primary takes about 5k writes/s (real ones vary with hardware and row size), so a row per update needs several shards. An in-memory store holding one key per driver (overwrite the latest) takes far more per node. For the global variant: does a rider in Paris ever need a driver in Tokyo?",
     "One city: client -> LB -> about 25 services -> a Cache block used as the store (nothing behind it). Global: the same stack in each region (about 45 services), each with its own Cache block holding only that region's drivers."
   ],
   "steps": ["requirements", "estimation", "api_and_data_model", "design", "load_test", "twist", "postmortem"],

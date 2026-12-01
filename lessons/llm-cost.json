@@ -24,7 +24,7 @@
       "requirements": [
         "40 requests/s, all unique: no cache helps",
         "Summaries can arrive a few minutes later by notification: the request only has to be accepted",
-        "A replica fed from a queue can batch: about 10 summaries/s at about 4 s each (set capacity_rps 10, base_latency_ms 4000). Only worth it if nobody waits",
+        "Serving engines already batch live requests a little. Fed from a queue, a replica can run much bigger, slower batches: about 10 summaries/s at about 4 s each (set capacity_rps 10, base_latency_ms 4000). The bigger setting only pays off if nobody waits",
         "accept p99 < 300 ms",
         "errors < 0.1%",
         "summaries keep up: backlog under 50",

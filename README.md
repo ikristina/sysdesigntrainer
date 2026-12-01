@@ -130,6 +130,14 @@ library/add.sh ~/Downloads/some-book.pdf "Some Book"    # .pdf, .epub, .txt or .
 Claude finds things with plain text search (`grep`), with no embeddings or vector database. The
 rules it follows are in `CLAUDE.md`, section "Library".
 
+It doesn't have to be a book: save an article, vendor doc or paper as PDF or Markdown and add it
+the same way.
+
+**Writing your own lessons?** Add sources here first and have Claude check every real-world claim
+against them. A check of the built-in lessons against nine books found 96.5% of the claims the
+books cover were supported, and 13% of claims had no book behind them:
+[docs/lesson-accuracy.md](docs/lesson-accuracy.md).
+
 ## Project layout
 
 ```

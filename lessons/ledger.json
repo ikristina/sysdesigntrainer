@@ -30,7 +30,7 @@
       ],
       "traffic": { "rps": 16000, "read_ratio": 0.4 },
       "success": { "p99_ms": 100, "error_pct": 0.1, "max_cost_hr": 5, "max_stale_pct": 0 },
-      "twist": "A transfer between two accounts that live on different shards: how do both entries commit atomically? Compare two-phase commit across your shards, a saga with compensating entries, and a distributed SQL database (it runs two-phase commit inside itself, with a replicated coordinator, so it isn't a way around it). A fourth answer: append the transfer once, with a request ID, to a log, and have each shard apply its own entry and drop repeats."
+      "twist": "A transfer between two accounts that live on different shards: how do both entries commit atomically? Compare two-phase commit across your shards, a saga with compensating entries, and a distributed SQL database (it runs two-phase commit inside itself, with a replicated coordinator, so it isn't a way around it). A fourth answer: append the transfer once, with a request ID, to a log, and have each shard apply its own entry and drop repeats (the debit shard still checks the balance first: what if it refuses?)."
     }
   ],
   "starter_graph": null,

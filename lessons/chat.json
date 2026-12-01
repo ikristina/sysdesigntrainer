@@ -51,7 +51,7 @@
   "starter_graph": null,
   "hints": [
     "Which blocks can answer a read with data that's a moment old? Which ones always have the latest write?",
-    "Caches and read replicas are cheap ways to serve reads, but they lag behind writes. For DMs every read has to reach a copy that's always current (in a real replicated store, that means reading from the leader or a quorum), so that store has to scale its reads on its own.",
+    "Caches and read replicas are cheap ways to serve reads, but they lag behind writes. For DMs every read has to reach a copy that's always current (in a real replicated store, that means reading from the leader; a quorum read usually sees the latest write but doesn't guarantee it), so that store has to scale its reads on its own.",
     "Channels: a cache (hit 0.9) in front of a small KV store keeps the store tiny. DMs: no cache and no read replicas on the read path; a KV store with enough replicas for all 30k ops/s (4 at 10k each), which costs about $1 more than the cached design."
   ],
   "steps": [

@@ -24,7 +24,7 @@
       "id": "payments-apps",
       "requirements": [
         "20k rps, 98% reads (400 refreshes/s)",
-        "Apps approve payments from the balance you return: no stale reads (no cache or replica on the read path)",
+        "Apps approve payments from the balance you return: no stale reads (no cache or replica on the read path). Your store is still only as fresh as the last bank pull: return an as-of time, or refresh on demand",
         "p99 < 500 ms",
         "errors < 0.1%",
         "backlog under 1,000",

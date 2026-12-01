@@ -4,7 +4,7 @@
   "mode": "full",
   "tier": 3,
   "topics": ["rate-limiting", "consistency"],
-  "brief": "Design a rate limiter for an API served from 3 regions. Every request checks a counter before it's served. Use three Region blocks (us, eu, ap), each holding its own client and edge service: calls that cross a region add 70 ms. Use a Cache block as the counter store (Redis INCR with a TTL).",
+  "brief": "Design a rate limiter for an API served from 3 regions. Every request checks a counter before it's served. Use three Region blocks (us, eu, ap), each holding its own client and edge service: calls that cross a region add 70 ms (one flat figure: real round trips depend on the route, and US to Asia-Pacific is much longer than US to EU). Use a Cache block as the counter store (Redis INCR with a TTL).",
   "variants": [
     {
       "id": "exact",
