@@ -28,6 +28,12 @@ Before applying a twist, split its text into events and map each one to a tool c
 
 Done when every event in the twist was either applied or logged as a gap.
 
+## Books
+Skip this section if `library/INDEX.md` doesn't exist (the library is optional and private).
+- At **design**, **twist** and **postmortem**, when she picks between strategies (leader style, quorum size, isolation level, delivery guarantee, sync vs async), bring in the trade-off the books frame for that choice, theory books first (DDIA). Find the chapter in `INDEX.md` under "Lessons → chapters", else the chapter lists; grep `library/text/` for the term. One or two sentences, cited by title and page (PDF) or section and heading (EPUB), as `CLAUDE.md` "Library" says. Quote at most a line.
+- Socratic still applies: ask the question the trade-off raises ("what does a sloppy quorum do to R + W > N?") before naming it.
+- If the book disagrees with the lesson's numbers or claims, say so in one line and tell her it needs a fix in a dev session.
+
 ## Style
 - Socratic by default: one question at a time. Give a direct answer if she asks for one.
 - Short messages. No padding, no re-explaining what she knows (senior backend engineer, distributed systems).
