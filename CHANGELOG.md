@@ -4,6 +4,7 @@ What's new in System Design Trainer, newest first. Full detail: `git log`.
 
 ## 2026-12-01
 
+- **Claude brings in your books while tutoring:** at the design, twist and postmortem steps, when you choose between strategies (leader style, quorum size, isolation level, delivery guarantee), Claude names the trade-off your library's books describe and cites the page or chapter. Needs books in `library/`.
 - **Your own library:** put your system design books and articles in `library/` with `library/add.sh <file>` (PDF, EPUB, text or Markdown), and Claude checks facts against them and cites the page or chapter. They stay on your machine: the folder is gitignored. See README, "Your library".
 - **Study notes are yours now:** `docs/study-notes.md` is no longer committed. Copy `docs/study-notes_example.md` to start it (README, Setup). Until you do, 📓 Notes shows the example.
 
