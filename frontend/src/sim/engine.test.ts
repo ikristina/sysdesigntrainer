@@ -259,6 +259,14 @@ describe('simulator', () => {
     expect(lag(45)).toBe(0)
   })
 
+  it('stream: a hot key lands on one partition, so one consumer falls behind; a queue has no keys', () => {
+    const lag = (type: string, hotKey: number) => run(design([node('c', 'client'), node('st', type, { partitions: 12, capacity_rps: 10_000 }),
+      node('w', 'worker', { replicas: 30, capacity_rps: 200 })], [['c', 'st'], ['st', 'w']]), { rps: 2000, readRatio: 0, seconds: 10, hotKey }).metrics.st.queue
+    expect(lag('stream', 0)).toBe(0)
+    expect(lag('stream', 0.3)).toBeCloseTo(5167, -1) // key owner: 600 + 1400/12 = 717/s in, 200/s out
+    expect(lag('queue', 0.3)).toBe(0)
+  })
+
   it('cross-region edges add latency; killing a region kills what is inside', () => {
     const nodes = [node('east', 'region'), node('west', 'region'),
       node('c', 'client', {}, 'east'), node('s', 'service', { replicas: 100 }, 'west')]

@@ -3,7 +3,10 @@
   "title": "Event pipeline: Kafka vs SQS",
   "mode": "compare",
   "tier": 2,
-  "topics": ["queues", "streams"],
+  "topics": [
+    "queues",
+    "streams"
+  ],
   "brief": "An API publishes 2k events/s; 30 workers (200 events/s each) process them. Side A sends them through Kafka with 12 partitions; side B through a standard SQS queue. Same workers on both. Decide which you'd run, and what you'd change on each.",
   "starter_graph": "graphs/event-pipeline.json",
   "swap": {
@@ -69,18 +72,38 @@
       },
       "events": [],
       "watch": "Nothing breaks, so both canvases look the same. Read the cost row in the table."
+    },
+    {
+      "id": "big-merchant",
+      "label": "One big merchant",
+      "about": "Events are keyed by merchant so each merchant's events stay in order. At 10 s one merchant's flash sale makes 30% of all events. Same 2k/s.",
+      "seconds": 50,
+      "traffic": {
+        "rps": 2000,
+        "read_ratio": 0
+      },
+      "events": [
+        {
+          "at": 10,
+          "traffic": {
+            "hot_key": 0.3
+          }
+        }
+      ],
+      "watch": "At 10 s one merchant sends 30% of the events. Watch the Kafka block's lag: that merchant's key lives on one partition, so one worker gets it all. SQS has no keys and spreads it over all 30, but it doesn't keep that merchant's events in order either."
     }
   ],
   "questions": [
     "Why do 30 workers drain faster from SQS than from 12 Kafka partitions? What would you change in Kafka?",
     "At what event rate does Kafka's flat price beat SQS's per-request price?",
     "Which side lets a new consumer replay last week's events? Which keeps events in order?",
-    "SQS delivers at least once. What must the workers do about duplicates?"
+    "SQS delivers at least once. What must the workers do about duplicates?",
+    "In the big-merchant scenario, why don't more partitions or more workers help Kafka? If only each order's events must stay in order, not each merchant's, what key would you use? What does SQS give up to stay flat?"
   ],
   "hints": [
     "In the growth scenario, how many workers are busy on each side?",
     "In a classic Kafka consumer group, a partition is read by one consumer. With 12 partitions, workers 13 to 30 sit idle. SQS lets every worker take messages.",
     "Kafka needs at least as many partitions as busy workers: 20+ to keep up with 4k/s, 30 to use all 30 workers. Kafka is far cheaper at a steady 2k/s. SQS scales consumers freely but costs per message (batching would cut that up to 10x). Kafka keeps events for replay and orders them per partition; standard SQS does neither."
   ],
-  "_notes": "Graph: client -> api (10 x 1k) -> events -> worker (30 x 200/s, $0.10 each). Kafka: 12 partitions, drain = min(30, 12) x 200 = 2.4k/s; $0.63/hr (3 MSK brokers). SQS: drain 30 x 200 = 6k/s; $1.20 per million messages (send + receive + delete, unbatched). Sim cost at 2k/s: Kafka $4.63 vs SQS $12.64/hr (workers $3 + api $1 on both). Growth to 4k/s: Kafka backlog grows 1.6k/s (48k at 40 s), SQS keeps up ($19.29/hr). Outage 10-20 s: both build 20k; SQS drains at 4k/s (done in ~5 s), Kafka at 400/s (4k left at 60 s). Client latency is the same on both: the queue decouples it. Checked in frontend/src/lessons/content.test.ts."
+  "_notes": "Graph: client -> api (10 x 1k) -> events -> worker (30 x 200/s, $0.10 each). Kafka: 12 partitions, drain = min(30, 12) x 200 = 2.4k/s; $0.63/hr (3 MSK brokers). SQS: drain 30 x 200 = 6k/s; $1.20 per million messages (send + receive + delete, unbatched). Sim cost at 2k/s: Kafka $4.63 vs SQS $12.64/hr (workers $3 + api $1 on both). Growth to 4k/s: Kafka backlog grows 1.6k/s (48k at 40 s), SQS keeps up ($19.29/hr). Outage 10-20 s: both build 20k; SQS drains at 4k/s (done in ~5 s), Kafka at 400/s (4k left at 60 s). Client latency is the same on both: the queue decouples it. Big merchant (hot_key 0.3 from 10 s): the key's partition owner gets 600 + 1,400/12 = 717/s against 200/s, lag grows 517/s: 20.7k at 50 s; the other 11 owners take 1,283/s of 2.2k; SQS flat, no backlog (standard SQS has no keys and no order). More partitions or workers don't help: the key still has one partition. Fixes: a finer key (order ID, if order only matters per order), or split the big merchant's key with a suffix and give up its total order. The sim lets the key's partition exceed Kafka's per-partition limit. Book: DDIA 2nd ed ch7 'Skewed Workloads and Relieving Hot Spots', ch12 'Logs compared to traditional messaging'. Checked in frontend/src/lessons/content.test.ts."
 }

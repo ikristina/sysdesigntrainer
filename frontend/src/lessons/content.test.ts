@@ -1200,6 +1200,7 @@ describe('compare lessons', () => {
     expect(winners('kafka-vs-sqs', 'steady')).toMatchObject({ 'worst p99': '-', cost: 'A' })
     expect(winners('kafka-vs-sqs', 'growth')).toMatchObject({ 'backlog at end': 'B', cost: 'A' })
     expect(winners('kafka-vs-sqs', 'outage')).toMatchObject({ 'peak backlog': '-', 'backlog at end': 'B' })
+    expect(winners('kafka-vs-sqs', 'big-merchant')).toMatchObject({ 'backlog at end': 'B', cost: 'A' })
   })
 
   it('Postgres vs DynamoDB: DynamoDB throttles the hot key, Postgres chokes on writes', () => {

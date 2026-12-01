@@ -74,6 +74,7 @@ Behavior flags model what makes the product different, e.g.:
 - Kafka: partitions cap consumer parallelism (one owner per partition, so an uneven split puts the busiest owner behind first), ordering per partition, retention, consumer lag
 - SQS: no ordering (standard) vs FIFO throughput cap, visibility timeout, at-least-once
 - DynamoDB: per-partition throughput limit, so hot keys throttle
+- Stream: the hot key's share lands on one partition, so its owner falls behind (a queue has no keys)
 - Postgres: single writer, connection limit, replica lag
 - CockroachDB: multi-writer, consensus write latency, cross-region latency cost
 
