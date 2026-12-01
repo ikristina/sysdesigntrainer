@@ -1,6 +1,7 @@
 // Compare mode UI (docs/mockups/Compare): two live canvases (A above B), overlaid charts under
 // them, the A/B table on the right, and scenario controls in the header.
 import { Topics } from '../lessons/LessonPanel'
+import { NextUp } from '../lessons/NextUp'
 import { Background, BackgroundVariant, ConnectionMode, ReactFlow, ReactFlowProvider } from '@xyflow/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useStore, type StoreApi } from 'zustand'
@@ -212,12 +213,14 @@ export function CompareTable() {
 
 /** After a run: what to do next. Claude is the one who pushes back on the verdict. */
 function NextStep() {
+  const lesson = useCompare((s) => s.lesson)
   const [claude, setClaude] = useState<boolean | null>(null)
   useEffect(() => { ttydUp().then(setClaude) }, [])
   return (
     <div className="compare__next" role="status">
       <b>Run finished.</b> Write your verdict on the left, then ask Claude in the terminal: "challenge my verdict".
       {claude === false && <p className="muted">Claude isn't running. Start the backend and ttyd (README, "Run"), then press ✦ Ask Claude in the header.</p>}
+      {lesson && <NextUp lesson={lesson} />}
     </div>
   )
 }

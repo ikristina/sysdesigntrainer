@@ -4,6 +4,7 @@ What's new in System Design Trainer, newest first. Full detail: `git log`.
 
 ## 2026-12-01
 
+- **Next up:** when you pass a lesson, or finish a compare run, the panel suggests up to 3 lessons you haven't done yet that share its topics (most shared first, then the earlier study tier). Click one to open it.
 - **New compare lesson, read replicas or leader reads:** a profile service on Postgres with 3 async read replicas (cheap, 75% of reads may be stale, reads stay up when the primary dies) against a bigger Postgres with a synchronous standby that takes no reads (never stale, about $0.90/hr more, fully down until failover). Three scenarios: steady, a ×1.5 spike that grows replication lag, and the primary dying.
 - **Compare table shows stale reads** when either side serves reads from a copy that may lag, and compare scenarios can kill and restore an SQL primary.
 - **Postgres Multi-AZ block:** a bigger primary with a synchronous standby in another AZ that serves no reads (failover typically 60-120 s). Price and capacity are estimates.

@@ -151,3 +151,13 @@ export const STEP_GUIDE: Record<StepName, { title: string; prompt: string }> = {
   twist: { title: 'Twist', prompt: 'The requirements change. Adapt the design.' },
   postmortem: { title: 'Postmortem', prompt: 'What broke, why, and what would you do differently in production?' },
 }
+
+/** Lessons to suggest after `l`: most topics in common first, then the earlier study tier, then A-Z.
+ *  Skips `l` itself, lessons that share no topic, and ones `done` says are finished. */
+export function related(l: Lesson | CompareLesson, done: (x: Lesson | CompareLesson) => boolean, n = 3) {
+  const shared = (x: Lesson | CompareLesson) => x.topics.filter((t) => l.topics.includes(t)).length
+  return [...lessons, ...compareLessons]
+    .filter((x) => x.id !== l.id && shared(x) > 0 && !done(x))
+    .sort((a, b) => shared(b) - shared(a) || a.tier - b.tier || a.id.localeCompare(b.id))
+    .slice(0, n)
+}

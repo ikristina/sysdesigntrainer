@@ -7,7 +7,7 @@ import { sceneAt } from '../explainers/ops'
 import { initialSim, step, type SimState } from '../sim/engine'
 import type { Traffic } from '../sim/types'
 import { runScenario, summarize, swapped, type Run } from '../compare/run'
-import { checks, compareLessons, explainers, graph, lessons, simTraffic, STEP_GUIDE, tiers, TOPICS, type CompareLesson, type Variant } from './content'
+import { checks, compareLessons, explainers, graph, lessons, related, simTraffic, STEP_GUIDE, tiers, TOPICS, type CompareLesson, type Variant } from './content'
 
 // Fill in default params, the way the app does when it loads a design.
 const withDefaults = (d: Design) => { const f = fromDesign(d); return toDesign(f.nodes, f.edges) }
@@ -64,6 +64,20 @@ describe('content files', () => {
     expect(l.topics.length).toBeGreaterThanOrEqual(1)
     expect(l.topics.length).toBeLessThanOrEqual(3)
     for (const t of l.topics) expect(TOPICS).toContain(t)
+  })
+
+  it('related: shares a topic, most shared first, then the earlier tier; skips itself and finished lessons', () => {
+    const all = [...lessons, ...compareLessons]
+    const kv = all.find((l) => l.id === 'kv-store')!
+    const next = related(kv, () => false)
+    expect(next).toHaveLength(3)
+    const shared = (x: typeof kv) => x.topics.filter((t) => kv.topics.includes(t)).length
+    for (const x of next) expect(shared(x)).toBeGreaterThan(0)
+    expect(next.map((x) => x.id)).not.toContain('kv-store')
+    expect(shared(next[0])).toBeGreaterThanOrEqual(shared(next[2]))
+    const first = next[0].id
+    expect(related(kv, (x) => x.id === first).map((x) => x.id)).not.toContain(first)
+    for (const l of all) expect(related(l, () => false).length).toBeGreaterThan(0) // every lesson links somewhere
   })
 
   it('tiers: every lesson once; a personal order moves lessons and sorts them, the rest keep their tier A-Z', () => {

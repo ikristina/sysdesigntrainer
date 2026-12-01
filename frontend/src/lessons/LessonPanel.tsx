@@ -5,6 +5,7 @@ import { fmtPct } from '../display'
 import { TextEditor } from '../panels/TextEditor'
 import { useSim } from '../simStore'
 import { checks, explainers, STEP_GUIDE } from './content'
+import { NextUp } from './NextUp'
 import { active, goStep, HOLD_S, isPassed, runLoadTest, setNote, setVariant, showHint, useLesson } from './lessonStore'
 
 export function LessonPanel() {
@@ -118,6 +119,7 @@ export function SuccessPanel() {
           : running ? `Held ${Math.min(HOLD_S, st.heldS).toFixed(0)} of ${HOLD_S} s at the required traffic (errors ${fmtPct(g.errorPct)})`
             : 'Run the load test to check.'}
       </div>
+      {passed && <NextUp lesson={st.lesson} />}
     </section>
   )
 }

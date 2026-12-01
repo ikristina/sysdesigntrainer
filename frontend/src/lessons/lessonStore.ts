@@ -7,7 +7,7 @@ import { TICK_S } from '../sim/engine'
 import { useSim } from '../simStore'
 import { load, save } from '../storage'
 import { useDesign } from '../store'
-import { checks, graph, lessons, simTraffic, type Lesson, type Requirements, type StepName } from './content'
+import { checks, graph, lessons, simTraffic, type CompareLesson, type Lesson, type Requirements, type StepName } from './content'
 
 export const HOLD_S = 10 // checks must stay green this long to pass
 
@@ -105,3 +105,9 @@ useSim.subscribe((sim, prev) => {
 })
 
 export const isPassed = (s: State) => s.progress.passed.includes(passKey(s.progress))
+
+/** ✓ in the lesson menu: passed any variant (a lesson) or wrote a verdict (a compare lesson), in this browser. */
+export function isDone(l: Lesson | CompareLesson) {
+  if (l.mode !== 'compare') return load<{ passed?: string[] }>(`sysdesign.progress.${l.id}`, {}).passed?.length ? true : false
+  try { return !!localStorage.getItem(`sysdesign.verdict.${l.id}`)?.trim() } catch { return false }
+}

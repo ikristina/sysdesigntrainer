@@ -10,9 +10,9 @@ import { CompareBar, ComparePanel, CompareTable, CompareView } from './compare/C
 import { toDesign } from './design'
 import { ExplainerPanel } from './explainers/ExplainerPanel'
 import { usePlayer } from './explainers/player'
-import { explainers, TIER_LABELS, tiers, type CompareLesson, type Lesson } from './lessons/content'
+import { explainers, TIER_LABELS, tiers } from './lessons/content'
 import { LessonPanel, StepNav, SuccessPanel } from './lessons/LessonPanel'
-import { active, useLesson } from './lessons/lessonStore'
+import { active, isDone, useLesson } from './lessons/lessonStore'
 import { go, hashOf, parseHash, useMode } from './mode'
 import { NotesPanel } from './notes/NotesPanel'
 import { QuizPanel } from './quiz/QuizPanel'
@@ -24,14 +24,8 @@ import { Splitter } from './panels/Splitter'
 import { TerminalPanel } from './panels/TerminalPanel'
 import { TrafficBar } from './panels/TrafficBar'
 import { ttydUp } from './link'
-import { load } from './storage'
 import { useDesign } from './store'
 
-/** ✓ in the lesson menu: passed any variant (a lesson) or wrote a verdict (a compare lesson), in this browser. */
-function isDone(l: Lesson | CompareLesson) {
-  if (l.mode !== 'compare') return load<{ passed?: string[] }>(`sysdesign.progress.${l.id}`, {}).passed?.length ? true : false
-  try { return !!localStorage.getItem(`sysdesign.verdict.${l.id}`)?.trim() } catch { return false }
-}
 
 export default function App() {
   const loadDesign = useDesign((s) => s.loadDesign)

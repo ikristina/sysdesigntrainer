@@ -175,6 +175,7 @@ frontend/
       content.test.ts     every file is valid, and the sim agrees with each explainer and lesson (see section 9)
       lessonStore.ts      open lesson: variant, step, notes, hints shown, pass timer; saved per lesson
       LessonPanel.tsx     <LessonPanel/> (left), <StepNav/> (header pills), <SuccessPanel/> (right)
+      NextUp.tsx          "Next up" links after a pass or a compare run: related() in content.ts ranks by shared topics, then tier
     explainers/
       ops.ts              applyStep(): one explainer step's ops (graph, add, remove, set_params, traffic, kill, highlight)
       player.ts           which explainer and step is showing; pushes each step into the stores
