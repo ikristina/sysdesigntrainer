@@ -1,0 +1,161 @@
+{
+ "version": 1,
+ "nodes": [
+  {
+   "id": "us",
+   "type": "region",
+   "position": {
+    "x": 0,
+    "y": 0
+   },
+   "size": {
+    "w": 440,
+    "h": 160
+   },
+   "params": {
+    "name": "us-east-1"
+   }
+  },
+  {
+   "id": "client-us",
+   "type": "client",
+   "position": {
+    "x": 30,
+    "y": 55
+   },
+   "parentId": "us",
+   "params": {}
+  },
+  {
+   "id": "api-us",
+   "type": "service",
+   "position": {
+    "x": 230,
+    "y": 55
+   },
+   "parentId": "us",
+   "params": {
+    "replicas": 3
+   }
+  },
+  {
+   "id": "eu",
+   "type": "region",
+   "position": {
+    "x": 0,
+    "y": 200
+   },
+   "size": {
+    "w": 440,
+    "h": 160
+   },
+   "params": {
+    "name": "eu-west-1"
+   }
+  },
+  {
+   "id": "client-eu",
+   "type": "client",
+   "position": {
+    "x": 30,
+    "y": 55
+   },
+   "parentId": "eu",
+   "params": {}
+  },
+  {
+   "id": "api-eu",
+   "type": "service",
+   "position": {
+    "x": 230,
+    "y": 55
+   },
+   "parentId": "eu",
+   "params": {
+    "replicas": 3
+   }
+  },
+  {
+   "id": "ap",
+   "type": "region",
+   "position": {
+    "x": 0,
+    "y": 400
+   },
+   "size": {
+    "w": 440,
+    "h": 160
+   },
+   "params": {
+    "name": "ap-northeast-1"
+   }
+  },
+  {
+   "id": "client-ap",
+   "type": "client",
+   "position": {
+    "x": 30,
+    "y": 55
+   },
+   "parentId": "ap",
+   "params": {}
+  },
+  {
+   "id": "api-ap",
+   "type": "service",
+   "position": {
+    "x": 230,
+    "y": 55
+   },
+   "parentId": "ap",
+   "params": {
+    "replicas": 3
+   }
+  },
+  {
+   "id": "db",
+   "type": "cockroachdb",
+   "position": {
+    "x": 560,
+    "y": 230
+   },
+   "params": {
+    "replicas": 5,
+    "replication_factor": 5,
+    "regions": 3
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "client-us-api-us",
+   "source": "client-us",
+   "target": "api-us"
+  },
+  {
+   "id": "api-us-db",
+   "source": "api-us",
+   "target": "db"
+  },
+  {
+   "id": "client-eu-api-eu",
+   "source": "client-eu",
+   "target": "api-eu"
+  },
+  {
+   "id": "api-eu-db",
+   "source": "api-eu",
+   "target": "db"
+  },
+  {
+   "id": "client-ap-api-ap",
+   "source": "client-ap",
+   "target": "api-ap"
+  },
+  {
+   "id": "api-ap-db",
+   "source": "api-ap",
+   "target": "db"
+  }
+ ]
+}

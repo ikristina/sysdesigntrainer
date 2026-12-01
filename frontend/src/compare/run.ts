@@ -14,6 +14,7 @@ export type Run = {
   sim: SimState
   killed: string[]
   primaryDown: string[] // SQL blocks whose primary is dead
+  partitioned: string[] // regions cut off from the rest
   traffic: Traffic & { rps: number; read_ratio: number }
   spikeUntil: number
   multiplier: number
@@ -35,34 +36,36 @@ export function swapped(d: Design, node: string, type: string): Design {
 }
 
 export const startRun = (design: Design, sc: Scenario): Run => ({
-  design: withDefaults(design), sim: initialSim(), killed: [], primaryDown: [], spikeUntil: 0, multiplier: 1, history: [],
+  design: withDefaults(design), sim: initialSim(), killed: [], primaryDown: [], partitioned: [], spikeUntil: 0, multiplier: 1, history: [],
   traffic: sc.traffic,
 })
 
 /** One tick: apply the events due in [t, t + dt), step the sim, record a sample. */
 export function tickRun(r: Run, sc: Scenario, watch?: string, dt = TICK_S): Run {
   const t = r.sim.t
-  let { design, killed, primaryDown, traffic, spikeUntil, multiplier } = r
+  let { design, killed, primaryDown, partitioned, traffic, spikeUntil, multiplier } = r
   // ponytail: float time; an event at 10 s lands on the tick starting at ~10.0 (± one float step).
   for (const e of sc.events.filter((x) => x.at >= t - 1e-9 && x.at < t + dt - 1e-9)) {
     if (e.kill) killed = [...new Set([...killed, ...e.kill])]
     if (e.restore) killed = killed.filter((id) => !e.restore!.includes(id))
     if (e.kill_primary) primaryDown = [...new Set([...primaryDown, ...e.kill_primary])]
     if (e.restore_primary) primaryDown = primaryDown.filter((id) => !e.restore_primary!.includes(id))
+    if (e.partition) partitioned = [...new Set([...partitioned, ...e.partition])]
+    if (e.heal) partitioned = partitioned.filter((id) => !e.heal!.includes(id))
     if (e.traffic) traffic = { ...traffic, ...e.traffic }
     if (e.spike) { spikeUntil = t + e.spike.seconds; multiplier = e.spike.multiplier }
     if (e.set_params) design = setParams(design, e.set_params)
   }
   const sim = step(design, r.sim, {
     traffic: { ...simTraffic(traffic), multiplier: t < spikeUntil ? multiplier : 1 },
-    killed, primaryDown,
+    killed, primaryDown, partitioned,
   }, dt)
   const g = sim.global
   // Backlog = the most requests or messages waiting in any one block, as in the lesson checks.
   const backlog = Math.max(0, ...Object.values(sim.metrics).map((m) => m.queue))
   const sample: Sample = { t: sim.t, p50: g.p50Ms, p99: g.p99Ms, thr: g.throughput, err: g.errorPct, cost: g.costHr, backlog, stale: g.stalePct }
   if (watch && sim.metrics[watch]?.hit !== undefined) sample.hit = sim.metrics[watch].hit
-  return { design, sim, killed, primaryDown, traffic, spikeUntil, multiplier, history: [...r.history, sample] }
+  return { design, sim, killed, primaryDown, partitioned, traffic, spikeUntil, multiplier, history: [...r.history, sample] }
 }
 
 function setParams(d: Design, set: Record<string, Record<string, number | string>>): Design {
@@ -90,7 +93,7 @@ type Row = { label: string; values: [string, string]; winner: 0 | 1 | null; abou
  *  normal, not a failure, so it doesn't count. */
 export function summarize([a, b]: [Run, Run], sc: Scenario): Row[] {
   // Events at 0 s set the scene; they aren't a disruption to recover from.
-  const disrupt = sc.events.filter((e) => e.at > 0 && (e.kill || e.kill_primary || e.spike || e.set_params)).map((e) => e.at)
+  const disrupt = sc.events.filter((e) => e.at > 0 && (e.kill || e.kill_primary || e.partition || e.spike || e.set_params)).map((e) => e.at)
   const te = disrupt.length ? Math.min(...disrupt) : null
   const rows: Row[] = []
   const add = (label: string, about: string, f: (r: Run) => number, fmt: (n: number) => string, better: 'high' | 'low', eps: number) => {

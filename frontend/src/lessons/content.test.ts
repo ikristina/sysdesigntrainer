@@ -1182,7 +1182,7 @@ describe('compare lessons', () => {
       const ids = new Set(d.nodes.map((x) => x.id))
       expect(ids.has(l.swap.node)).toBe(true)
       for (const e of l.scenarios.flatMap((s) => s.events)) {
-        for (const id of [...(e.kill ?? []), ...(e.restore ?? []), ...(e.kill_primary ?? []), ...(e.restore_primary ?? []), ...Object.keys(e.set_params ?? {})]) expect(ids.has(id)).toBe(true)
+        for (const id of [...(e.kill ?? []), ...(e.restore ?? []), ...(e.kill_primary ?? []), ...(e.restore_primary ?? []), ...(e.partition ?? []), ...(e.heal ?? []), ...Object.keys(e.set_params ?? {})]) expect(ids.has(id)).toBe(true)
       }
     }
     expect(l.hints).toHaveLength(3)
@@ -1224,5 +1224,10 @@ describe('compare lessons', () => {
     expect(winners('read-replicas-vs-leader', 'steady')).toMatchObject({ 'stale reads': 'B', cost: 'A', 'worst p99': '-' })
     expect(winners('read-replicas-vs-leader', 'spike')).toMatchObject({ 'stale reads': 'B', 'worst p99': 'B' })
     expect(winners('read-replicas-vs-leader', 'primary-dies')).toMatchObject({ errors: 'A', 'stale reads': 'B', cost: 'A' })
+  })
+
+  it('exact-vs-fast-regions: A is cheaper and refuses in the cut-off region; B stays up and fast', () => {
+    expect(winners('exact-vs-fast-regions', 'steady')).toMatchObject({ 'worst p99': 'B', errors: '-', cost: 'A' })
+    expect(winners('exact-vs-fast-regions', 'partition')).toMatchObject({ errors: 'B', 'recovery time': 'B', cost: 'A' })
   })
 })

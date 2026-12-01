@@ -198,7 +198,8 @@ frontend/
                           filtered to the open lesson (or all)
 lessons/                  (repo root) lesson JSON: url-shortener, welcome-emails, p99-fix, rate-limiter, news-feed, chat,
                           and the compare lessons redis-vs-memcached, kafka-vs-sqs, kinesis-vs-kafka,
-                          postgres-vs-dynamodb, postgres-vs-cockroachdb, read-replicas-vs-leader
+                          postgres-vs-dynamodb, postgres-vs-cockroachdb, read-replicas-vs-leader,
+                          exact-vs-fast-regions
 explainers/               (repo root) explainer JSON: load-balancing, caching-basics, replication-lag
   graphs/                 starting designs (saved-design format) used by explainers and lesson starters
 backend/

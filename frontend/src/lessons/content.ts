@@ -50,6 +50,8 @@ export type ScenarioEvent = {
   restore?: string[]
   kill_primary?: string[]                                 // SQL blocks: primary dies (writes fail, read replicas keep serving)
   restore_primary?: string[]                              // a primary is back (failover done)
+  partition?: string[]                                    // regions: cut the network at their border
+  heal?: string[]                                         // regions: the network is back
   set_params?: Record<string, Record<string, number | string>> // node id -> params (skipped where the block has no such param)
   traffic?: Traffic
   spike?: { multiplier: number; seconds: number }

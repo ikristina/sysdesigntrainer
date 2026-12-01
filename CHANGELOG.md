@@ -4,6 +4,7 @@ What's new in System Design Trainer, newest first. Full detail: `git log`.
 
 ## 2026-12-01
 
+- **New compare lesson, exact or fast across regions:** a balance service in 3 regions on CockroachDB (every write waits for a quorum in other regions) against a DynamoDB global table (a local copy per region, last writer wins). Cut one region off for 20 s: CockroachDB refuses there, the global table keeps answering, and you decide what that costs a balance. Compare scenarios can now partition and heal a region.
 - **Lesson accuracy check:** 330 real-world claims in 42 lessons checked against nine books. 96.5% of the ones the books cover hold up, none is contradicted. 18 passages fixed, among them: ElastiCache for Redis OSS has no AOF, a quorum read isn't a full guarantee, OT vs CRDT, SNS retries and DLQs, S3's per-prefix GET rate. Numbers and method: `docs/lesson-accuracy.md`.
 
 - **Next up:** when you pass a lesson, or finish a compare run, the panel suggests up to 3 lessons you haven't done yet that share its topics (most shared first, then the earlier study tier). Click one to open it.

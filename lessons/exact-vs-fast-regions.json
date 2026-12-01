@@ -1,0 +1,74 @@
+{
+  "id": "exact-vs-fast-regions",
+  "title": "Exact or fast across regions: what happens in a partition?",
+  "mode": "compare",
+  "tier": 3,
+  "topics": [
+    "consistency",
+    "replication",
+    "failure"
+  ],
+  "brief": "A balance service in 3 regions (us, eu, ap): 6k requests/s split evenly, 80% reads (show a balance), 20% writes (a payment debits it). Side A is CockroachDB spanning the 3 regions: every write waits for a majority of 5 replicas, so the balance is always exact. Side B is a DynamoDB global table, a copy in each region: reads and writes stay local and replicate to the other regions in the background (usually within 1-2 s, last writer wins). Run each scenario, then decide which you'd run for which requirement. The sim can't show what B gets wrong: during a partition each side keeps accepting writes the other doesn't see.",
+  "swap": {
+    "node": "db",
+    "options": [
+      "cockroachdb",
+      "dynamodb"
+    ]
+  },
+  "starter_graph": [
+    "graphs/balances-cockroach.json",
+    "graphs/balances-global-tables.json"
+  ],
+  "scenarios": [
+    {
+      "id": "steady",
+      "label": "Steady 6k rps",
+      "about": "Nothing fails. What does each side pay for its writes?",
+      "seconds": 30,
+      "traffic": {
+        "rps": 6000,
+        "read_ratio": 0.8
+      },
+      "events": [],
+      "watch": "Nothing breaks. Read the p99 and cost rows: A's writes wait for a quorum in other regions; B's writes stay in the region."
+    },
+    {
+      "id": "partition",
+      "label": "ap cut off",
+      "about": "At 10 s the network between ap and the other two regions fails, for 20 s. Each region keeps running.",
+      "seconds": 50,
+      "traffic": {
+        "rps": 6000,
+        "read_ratio": 0.8
+      },
+      "events": [
+        {
+          "at": 10,
+          "partition": [
+            "ap"
+          ]
+        },
+        {
+          "at": 30,
+          "heal": [
+            "ap"
+          ]
+        }
+      ],
+      "watch": "Watch errors from 10 s to 30 s. On A, ap can't reach a majority, so its requests fail. On B, ap keeps serving from its own copy: what are its users seeing, and what happens to a balance debited on both sides of the cut?"
+    }
+  ],
+  "questions": [
+    "Requirement 1: a payment is approved only if the balance covers it, and an account must never go below zero. Which side meets it during the partition, and what does ap's user see?",
+    "Requirement 2: a loyalty points display must answer fast in every region and stay up during an outage; a few seconds old is fine. Which side now?",
+    "On B, an account in ap and the same account in us are both debited during the partition. When the network heals, last writer wins: what happens to one of the debits? What would you have to build to avoid that on B?",
+    "A pays a cross-region round trip on every write and a minority region goes down in a partition. B pays a write in every region (replicated writes are billed in each one). Which cost would you rather carry for balances, and for points?"
+  ],
+  "hints": [
+    "During the partition, can ap's copy know about a debit made in us a second ago? What would it have to do to be sure?",
+    "Compare errors in the partition scenario and p99 in steady. A refuses rather than answer wrongly; B answers, but from a copy that may be missing writes. That's the choice a partition forces: stay up or stay exact. Without a partition the choice is still there, as latency: does every write wait for other regions?",
+    "Balances that approve payments need A (or B in its strong-consistency mode, which then pays the same cross-region write and refuses in a minority region). Points that can be a moment old suit B. A common middle: keep the balance in one exact store, and serve read-only views of it from local copies."
+  ],
+  "_notes": "Graphs: each region (us, eu, ap) holds its own client -> api (3 x 1k) so a partition only cuts what crosses the border. A: api-* -> db, CockroachDB outside the regions (it spans them), 5 nodes x 3k (estimate), replication factor 5, regions 3: 4.8k reads + 1.2k writes x 5 = 10.8k of 15k (rho 0.72), writes + 70 ms quorum averaged over the 20% write share (the sim adds the mean, so p99 understates a write: a real one pays the full round trip). B: api-* -> its own DynamoDB in the region (db is the us copy, db-eu, db-ap), 2k/s each. Sim steady: p99 48 vs 31 ms, cost $1.82 vs $4.68/hr (DynamoDB on demand: $1.08 reads + $2.70 writes + $0.90 api). The sim bills each write once; a global table bills a replicated write in every Region with a replica (AWS global tables billing docs), so B's writes really cost ~3x: ~$8.10, B ~$10/hr. Raise it in question 4. Partition ap 10-30 s: A errors 13.6% over the run (ap is a third of traffic, cut for 20 of 49 s), and ap's requests hang until timeout (worst p99 4.3 s, backlog 3k), recovery 25 s after the cut (~5 s after the heal); B no errors, p99 flat. Not modeled: B's divergence (each side accepts writes the other doesn't see; on heal, last writer wins per item, so one of two concurrent debits is silently lost), the brief unavailability on A of ranges whose leaseholder was in ap (until their leases move), A's local follower reads. DynamoDB facts (AWS docs, global tables 'How it works'): replication usually within 1-2 s, last writer wins per item, best effort; transactions are ACID only in the Region they started in; the multi-Region strong consistency mode (fixed at table creation) replicates each write synchronously to at least one other Region, so it behaves like A. Book: DDIA 2nd ed ch10, 'The Cost of Linearizability' (CAP: consistent or available when partitioned; PACELC: latency vs consistency when not); ch6, 'Dealing with Conflicting Writes', 'Last write wins'. Checked in frontend/src/lessons/content.test.ts."
+}
