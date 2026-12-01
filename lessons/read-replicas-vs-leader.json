@@ -1,0 +1,93 @@
+{
+  "id": "read-replicas-vs-leader",
+  "title": "Read replicas or leader reads: fresh or cheap?",
+  "mode": "compare",
+  "tier": 2,
+  "topics": [
+    "replication",
+    "consistency"
+  ],
+  "brief": "A profile service: 6k requests/s, 90% reads (view a profile), 10% writes (edit your own). Side A is one small Postgres primary plus 3 async read replicas, and reads spread over all four. Side B is one bigger Postgres primary with a synchronous standby in another AZ (RDS Multi-AZ style): every read goes to the primary, and the standby takes no traffic. Run each scenario, then decide which you'd run for which requirement.",
+  "swap": {
+    "node": "db",
+    "options": [
+      "postgres",
+      "postgres_multi_az"
+    ]
+  },
+  "starter_graph": [
+    "graphs/profiles-read-replicas.json",
+    "graphs/profiles-leader-reads.json"
+  ],
+  "scenarios": [
+    {
+      "id": "steady",
+      "label": "Steady 6k rps",
+      "about": "Nothing fails. What does each side pay for its reads?",
+      "seconds": 30,
+      "traffic": {
+        "rps": 6000,
+        "read_ratio": 0.9
+      },
+      "events": [],
+      "watch": "Nothing breaks. Read the stale reads and cost rows: A answers most reads from replicas that may lag; B answers every read from the primary."
+    },
+    {
+      "id": "spike",
+      "label": "Spike ×1.5",
+      "about": "At 10 s traffic goes up by half for 15 s.",
+      "seconds": 45,
+      "traffic": {
+        "rps": 6000,
+        "read_ratio": 0.9
+      },
+      "events": [
+        {
+          "at": 10,
+          "spike": {
+            "multiplier": 1.5,
+            "seconds": 15
+          }
+        }
+      ],
+      "watch": "Watch A's primary: it takes every write plus its share of reads. When it runs hot, replication lag grows (the lag note on the block), so A's replicas get further behind just when traffic is highest."
+    },
+    {
+      "id": "primary-dies",
+      "label": "Primary dies",
+      "about": "At 10 s the primary dies. At 70 s a new primary is serving (failover, the same 60 s on both sides).",
+      "seconds": 90,
+      "traffic": {
+        "rps": 6000,
+        "read_ratio": 0.9
+      },
+      "events": [
+        {
+          "at": 10,
+          "kill_primary": [
+            "db"
+          ]
+        },
+        {
+          "at": 70,
+          "restore_primary": [
+            "db"
+          ]
+        }
+      ],
+      "watch": "Watch errors from 10 s to 70 s. On A writes fail but the replicas keep serving reads. On B the standby serves nothing, so every request fails until it takes over."
+    }
+  ],
+  "questions": [
+    "Requirement 1: a user who edits their profile must see the edit on the next page load. Which side meets it, and what would you change on side A to meet it without paying for B?",
+    "Requirement 2: profiles may be a few seconds old, and reads must stay up while the primary fails over. Which side now?",
+    "When A fails over to an async replica, what happens to writes the old primary had acknowledged but not yet sent? What does B's synchronous standby give up to avoid that?",
+    "What does each side cost, and what would you pay the difference for?"
+  ],
+  "hints": [
+    "Where does a read go on each side, and could that copy be missing the write the same user made a second ago?",
+    "Compare the stale reads, cost and errors rows across all three scenarios. A replica that lags can't show a user their own edit, but it can keep reads up while the primary is gone.",
+    "A is cheaper and keeps reads up through a failover; its replicas lag and lose unsent writes on promotion. B is always fresh and loses nothing on failover, for about double the cost, and is fully down until the standby takes over. The usual middle: keep A, but read anything the user can edit (their own profile) from the primary, or from the primary for a minute after their last write."
+  ],
+  "_notes": "Graphs: client -> lb -> api (14 x 1k) -> db. A: postgres (3k/node estimate, $0.225) with 3 read replicas: reads spread over 4 nodes, so the primary takes 600 writes + 1,350 reads = 1,950/s (rho 0.65), the replicas 4,050/9k. B: postgres_multi_az (12k estimate, ~$1.80 incl. standby, no reads on the standby): 6k at rho 0.5. Sim steady: p99 32 vs 32 ms, stale reads 75% vs 0% (3 of 4 read nodes are replicas), cost $2.33 vs $3.23/hr. Spike x1.5 (10-25 s): A's primary at 2,925/3k (rho 0.975): p99 47 ms and replication lag grows ~0.18 s per s (sim estimate: +(rho - 0.8) s/s), ~2.6 s by 25 s, gone ~5 s later; B at rho 0.75, p99 32 ms. Primary dies 10-70 s (same 60 s failover both sides; RDS Multi-AZ docs: typically 60-120 s): A errors 6.7% over the run (writes only; reads go to the 3 replicas, stale 92%), B 67% (everything fails). Not modeled: the promoted async replica losing unsent writes, read-your-writes routing (read own profile from the primary), sync commit latency on B, B's read replicas. A's promoted replica would leave 2 replicas, not 3. Book: DDIA 2nd ed ch6, 'Synchronous Versus Asynchronous Replication', 'Problems with Replication Lag', 'Reading Your Own Writes', 'Handling Node Outages'. Checked in frontend/src/lessons/content.test.ts."
+}

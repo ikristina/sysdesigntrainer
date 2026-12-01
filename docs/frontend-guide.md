@@ -132,7 +132,7 @@ frontend/
       presets/
         preset.ts         Preset type + presetBlock(): a generic block with product defaults, logo, facts, sources
         <product>.ts      one per product (17): redis, memcached, valkey, kafka, rabbitmq, sqs (+ FIFO), kinesis,
-                          postgres, mysql, cockroachdb, dynamodb, cassandra, mongodb, opensearch, s3, cloudfront, cloudflare
+                          postgres, postgres_multi_az, mysql, cockroachdb, dynamodb, cassandra, mongodb, opensearch, s3, cloudfront, cloudflare
         urls.ts           AWS price-list URL helper (with the date it was read)
         index.ts          the presets list (appended to the registry)
         presets.test.ts   every changed default and price has a source or is named as an estimate
@@ -197,7 +197,7 @@ frontend/
                           filtered to the open lesson (or all)
 lessons/                  (repo root) lesson JSON: url-shortener, welcome-emails, p99-fix, rate-limiter, news-feed, chat,
                           and the compare lessons redis-vs-memcached, kafka-vs-sqs, kinesis-vs-kafka,
-                          postgres-vs-dynamodb, postgres-vs-cockroachdb
+                          postgres-vs-dynamodb, postgres-vs-cockroachdb, read-replicas-vs-leader
 explainers/               (repo root) explainer JSON: load-balancing, caching-basics, replication-lag
   graphs/                 starting designs (saved-design format) used by explainers and lesson starters
 backend/

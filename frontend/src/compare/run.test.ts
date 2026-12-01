@@ -28,7 +28,7 @@ describe('compare runs', () => {
   })
 
   it('recovery: time from the event to the last unhealthy sample; Infinity if still unhealthy', () => {
-    const s = (t: number, p99: number, err = 0): Sample => ({ t, p99, err, p50: 0, thr: 0, cost: 0, backlog: 0 })
+    const s = (t: number, p99: number, err = 0): Sample => ({ t, p99, err, p50: 0, thr: 0, cost: 0, backlog: 0, stale: 0 })
     // A sample's t is the end of its tick, so the one at t = 10 is the last before an event at 10 s.
     expect(recovery([s(10, 50), s(10.1, 500), s(14, 500), s(15, 50)], 10)).toBeCloseTo(4)
     expect(recovery([s(10, 50), s(10.1, 500), s(15, 500)], 10)).toBe(Infinity)

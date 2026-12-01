@@ -1168,7 +1168,7 @@ describe('compare lessons', () => {
       const ids = new Set(d.nodes.map((x) => x.id))
       expect(ids.has(l.swap.node)).toBe(true)
       for (const e of l.scenarios.flatMap((s) => s.events)) {
-        for (const id of [...(e.kill ?? []), ...(e.restore ?? []), ...Object.keys(e.set_params ?? {})]) expect(ids.has(id)).toBe(true)
+        for (const id of [...(e.kill ?? []), ...(e.restore ?? []), ...(e.kill_primary ?? []), ...(e.restore_primary ?? []), ...Object.keys(e.set_params ?? {})]) expect(ids.has(id)).toBe(true)
       }
     }
     expect(l.hints).toHaveLength(3)
@@ -1204,5 +1204,11 @@ describe('compare lessons', () => {
   it('Postgres vs CockroachDB: CockroachDB has lower p99 and survives the region, Postgres is cheaper', () => {
     expect(winners('postgres-vs-cockroachdb', 'steady')).toMatchObject({ 'worst p99': 'B', cost: 'A' })
     expect(winners('postgres-vs-cockroachdb', 'region-down')).toMatchObject({ errors: 'B', 'recovery time': 'B', cost: 'A' })
+  })
+
+  it('read-replicas-vs-leader: A is cheaper and keeps reads up when the primary dies; B never serves a stale read', () => {
+    expect(winners('read-replicas-vs-leader', 'steady')).toMatchObject({ 'stale reads': 'B', cost: 'A', 'worst p99': '-' })
+    expect(winners('read-replicas-vs-leader', 'spike')).toMatchObject({ 'stale reads': 'B', 'worst p99': 'B' })
+    expect(winners('read-replicas-vs-leader', 'primary-dies')).toMatchObject({ errors: 'A', 'stale reads': 'B', cost: 'A' })
   })
 })

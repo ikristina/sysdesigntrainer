@@ -11,6 +11,7 @@ import { mongodb } from './mongodb'
 import { mysql } from './mysql'
 import { opensearch } from './opensearch'
 import { postgres } from './postgres'
+import { postgres_multi_az } from './postgres_multi_az'
 import { rabbitmq } from './rabbitmq'
 import { redis } from './redis'
 import { s3 } from './s3'
@@ -19,7 +20,7 @@ import { valkey } from './valkey'
 
 export const presets = [
   cloudfront, cloudflare,
-  postgres, mysql, cockroachdb, dynamodb, cassandra, mongodb, opensearch, s3,
+  postgres, postgres_multi_az, mysql, cockroachdb, dynamodb, cassandra, mongodb, opensearch, s3,
   redis, memcached, valkey,
   kafka, kinesis, rabbitmq, sqs, sqs_fifo,
 ]

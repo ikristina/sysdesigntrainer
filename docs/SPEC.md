@@ -178,6 +178,7 @@ Same design, one block swapped between two products, same traffic. The point is 
 - Kafka vs SQS (event pipeline): ordering, replay, consumer scaling, cost
 - Postgres vs DynamoDB (user profiles): hot key, cross-table queries, scaling writes
 - Postgres vs CockroachDB (multi-region): write latency vs availability on region loss
+- Read replicas vs leader reads (profiles): Postgres + async read replicas vs Postgres Multi-AZ (sync standby, no reads): stale reads and cost vs read availability when the primary dies
 
 Lesson schema adds:
 ```json
@@ -189,7 +190,8 @@ Lesson schema adds:
 Two runs side by side (A/B), same traffic and scenario timeline. For each:
 - Live canvas with animations
 - Overlaid charts: p50/p99, throughput, error %, over time
-- Table: peak throughput, p99, error %, recovery time after failure, cache hit ratio (after restart), memory per GB of data, cost/hr
+- Table: peak throughput, p99, error %, recovery time after failure, stale reads (when either side has any), cache hit ratio (after restart), memory per GB of data, cost/hr
+- Scenario events: `kill`, `restore`, `kill_primary`, `restore_primary` (SQL), `set_params`, `traffic`, `spike`
 - Winner highlighted per row, with no overall winner (it depends on requirements; the user writes the verdict, Claude challenges it)
 Works for any two saved designs too, not just presets.
 

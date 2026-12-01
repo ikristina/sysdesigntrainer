@@ -4,6 +4,9 @@ What's new in System Design Trainer, newest first. Full detail: `git log`.
 
 ## 2026-12-01
 
+- **New compare lesson, read replicas or leader reads:** a profile service on Postgres with 3 async read replicas (cheap, 75% of reads may be stale, reads stay up when the primary dies) against a bigger Postgres with a synchronous standby that takes no reads (never stale, about $0.90/hr more, fully down until failover). Three scenarios: steady, a ×1.5 spike that grows replication lag, and the primary dying.
+- **Compare table shows stale reads** when either side serves reads from a copy that may lag, and compare scenarios can kill and restore an SQL primary.
+- **Postgres Multi-AZ block:** a bigger primary with a synchronous standby in another AZ that serves no reads (failover typically 60-120 s). Price and capacity are estimates.
 - **Lesson fixes, checked against *Designing Data-Intensive Applications*:** ledger no longer suggests a multi-writer database for exact balances, and its cross-shard twist says distributed SQL runs two-phase commit inside itself. A ticket hold in Redis can't stop a double sale (the seat needs a DB constraint). Flash-sale buys take stock in one atomic update. Hot-key write sharding helps writes only. Smaller wording fixes in chat, postgres-vs-cockroachdb, kv-store, job-scheduler and kafka-vs-sqs.
 - **Claude brings in your books while tutoring:** at the design, twist and postmortem steps, when you choose between strategies (leader style, quorum size, isolation level, delivery guarantee), Claude names the trade-off your library's books describe and cites the page or chapter. Needs books in `library/`.
 - **Your own library:** put your system design books and articles in `library/` with `library/add.sh <file>` (PDF, EPUB, text or Markdown), and Claude checks facts against them and cites the page or chapter. They stay on your machine: the folder is gitignored. See README, "Your library".
