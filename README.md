@@ -109,6 +109,27 @@ cd ../backend && uv run pytest            # backend tests (websocket mirror + MC
 
 `npm run build` produces a static site in `frontend/dist/`. You can serve it from any static host (try it locally with `npm run preview`). Sandbox mode doesn't need the backend.
 
+## Your library (optional)
+
+Give Claude your own system design books and articles, so it checks facts against them and cites
+the page instead of answering from memory. They stay on your machine: everything in `library/`
+except `add.sh` is gitignored, so books never end up in the repo.
+
+```bash
+library/add.sh ~/Downloads/some-book.pdf "Some Book"    # .pdf, .epub, .txt or .md
+```
+
+- It writes plain text to `library/text/` and adds a row to `library/INDEX.md`. The original is
+  copied to `library/originals/`.
+- PDFs get a `=== page N ===` line per page. EPUBs have no pages, so they get a
+  `=== section N: <chapter> ===` line per chapter instead.
+- PDFs need `pdftotext` (`brew install poppler`). EPUBs need only Python 3.
+- A scanned PDF has no text to extract: run it through `ocrmypdf` first. A DRM-protected EPUB
+  (Kindle, Apple Books) can't be converted.
+
+Claude finds things with plain text search (`grep`), with no embeddings or vector database. The
+rules it follows are in `CLAUDE.md`, section "Library".
+
 ## Project layout
 
 ```
