@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { parseNotes } from '../notes/notes'
+import { parseNotes, studyNotesMd } from '../notes/notes'
 import { quizzes, rightLast, shuffled } from './quiz'
 
 const all = Object.entries(import.meta.glob<{ topic: string; questions: unknown[] }>('../../../quizzes/*.json', { eager: true, import: 'default' }))
 
-const raw = Object.values(import.meta.glob<string>('../../../docs/study-notes.md', { eager: true, query: '?raw', import: 'default' }))[0] ?? ''
-const noteTitles = parseNotes(raw).map((n) => n.title)
+const noteTitles = parseNotes(studyNotesMd).map((n) => n.title)
 
 describe('quizzes', () => {
   it('every question is well-formed and points at a real study note', () => {

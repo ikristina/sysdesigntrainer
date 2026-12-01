@@ -40,6 +40,10 @@ cd frontend && npm install && cd ..
 
 # backend: create backend/.venv and install FastAPI etc.
 cd backend && uv sync && cd ..
+
+# your study notes: copy the example to docs/study-notes.md, which is gitignored and yours to edit.
+# Until you do, the 📓 Notes panel shows the example. Copy it, don't rename it: the example is committed.
+cp docs/study-notes_example.md docs/study-notes.md
 ```
 
 ## Run

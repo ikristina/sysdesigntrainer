@@ -2,6 +2,10 @@
 
 What's new in System Design Trainer, newest first. Full detail: `git log`.
 
+## 2026-12-01
+
+- **Study notes are yours now:** `docs/study-notes.md` is no longer committed. Copy `docs/study-notes_example.md` to start it (README, Setup). Until you do, 📓 Notes shows the example.
+
 ## 2026-11-30
 
 - **New lesson, MCP tools on Lambda:** partner agents call an MCP gateway that runs an interceptor Lambda and a tools Lambda. Two variants: a partner's agent stuck in a loop (rate limit before you pay for every call) and a 2.5 s backend endpoint (size Lambda concurrency with Little's law, raise every timeout). Twists: SSM throttling the config refresh, and the account's 1,000-concurrency pool.

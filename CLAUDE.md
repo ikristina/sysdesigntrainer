@@ -48,6 +48,9 @@ docs/         SPEC.md and design notes
 - Verify library APIs against current docs before using them (React Flow, MCP SDK, ttyd flags change).
 - If unsure about something, say so. Don't guess.
 
+## Study notes
+`docs/study-notes.md` is the user's own and gitignored; `docs/study-notes_example.md` is the committed starting point. If the example exists but `docs/study-notes.md` doesn't, offer to create it by copying the example (or as an empty file) before reading or adding notes. Copy, don't `git mv`: the example must stay committed. Edits go to `docs/study-notes.md`, never to the example, unless the user asks. The dev server only picks up the new file after a restart.
+
 ## Weak-spots quiz
 When the user gets something wrong or is clearly unsure, add 1-3 questions on that idea to `quizzes/weak-spots.json` without asking, then say so in one line. Signals: `misses` from the `get_quiz` MCP tool (check it whenever you're helping with the app), a wrong estimate or design choice in a lesson, asking about the same idea twice.
 - Same format as the other quizzes (`frontend/src/quiz/quiz.ts`). Test the idea from a new angle; don't copy the missed question. Vary the answer index.

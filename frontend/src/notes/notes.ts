@@ -1,9 +1,14 @@
 // Study notes: docs/study-notes.md, one "## Title" per note, then "lesson:" and "category:" lines,
 // then a markdown body. Claude appends to that file from the terminal; Vite hot-reloads it.
+// That file is yours and gitignored; until you make one, the committed docs/study-notes_example.md is used.
 
 import { createElement as h, Fragment, type ReactNode } from 'react'
 
 export type Note = { title: string; lessons: string[]; category: string; body: string }
+
+// Eager glob instead of a plain import so a missing file is skipped, not a build error.
+const files = import.meta.glob<string>(['../../../docs/study-notes.md', '../../../docs/study-notes_example.md'], { eager: true, query: '?raw', import: 'default' })
+export const studyNotesMd = files['../../../docs/study-notes.md'] ?? files['../../../docs/study-notes_example.md'] ?? ''
 
 export function parseNotes(md: string): Note[] {
   return md.split(/^## /m).slice(1).map((section) => {

@@ -1,13 +1,11 @@
-// The 📓 Notes panel: study notes from docs/study-notes.md, grouped by category, filterable by lesson.
+// The 📓 Notes panel: study notes from docs/study-notes.md (or the example until you make one), grouped by category, filterable by lesson.
 // Opens on the current lesson's notes. Notes are added by asking Claude in the terminal.
 import { useState } from 'react'
 import { compareLessons, lessons } from '../lessons/content'
 import { useMode } from '../mode'
-import { parseNotes, renderNote } from './notes'
+import { parseNotes, renderNote, studyNotesMd } from './notes'
 
-// Eager glob instead of a plain import so a missing file is an empty list, not a build error.
-const raw = Object.values(import.meta.glob<string>('../../../docs/study-notes.md', { eager: true, query: '?raw', import: 'default' }))[0] ?? ''
-const notes = parseNotes(raw)
+const notes = parseNotes(studyNotesMd)
 const titleOf = (id: string) => [...lessons, ...compareLessons].find((l) => l.id === id)?.title ?? id
 
 export function NotesPanel() {

@@ -10,3 +10,5 @@ quizzes/weak-spots.json
 docs/*.pdf
 # Your lesson notes (step notes + solution), saved by the backend. Kept local: the repo is public.
 solutions/
+# Your study notes. Start from docs/study-notes_example.md (see README, Setup).
+docs/study-notes.md
