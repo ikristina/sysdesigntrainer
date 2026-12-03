@@ -31,6 +31,7 @@ export type NodeMetrics = {
   queue: number      // requests (or messages) waiting
   served: number     // rps that left this node's own processing
   dropped: number    // rps failed here (overload, rate limit, killed)
+  limited?: number   // part of `dropped` a rate limit rejected on purpose (the block is fine)
   stuck?: number     // part of `dropped` a retry won't fix (dead primary, no live backend); a killed block counts all of it
   baseMs: number     // base latency
   latencyMs: number  // this node's own latency right now (base + queueing)

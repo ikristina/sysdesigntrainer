@@ -41,6 +41,7 @@ export const gateway: Handler = (input) => {
   const r = balancer({ ...input, inbound: { read: input.inbound.read * keep, write: input.inbound.write * keep } })
   if (keep < 1) {
     r.metrics.dropped += lambda - limit
+    r.metrics.limited = lambda - limit
     r.metrics.lambda = lambda
     r.metrics.note = 'rate limited'
   }

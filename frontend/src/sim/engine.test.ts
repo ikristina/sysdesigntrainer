@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { defaultParams, registry } from '../blocks'
 import type { Design, SavedNode } from '../design'
+import { healthOf } from '../display'
 import { initialSim, step } from './engine'
 import { CROSS_REGION_MS, erlangC } from './handlers/common'
 
@@ -197,6 +198,7 @@ describe('simulator', () => {
     const s = run(d, { rps: 1000 })
     expect(s.metrics.s.lambda).toBeCloseTo(600)
     expect(s.global.errorPct).toBeCloseTo(40)
+    expect(healthOf(s.metrics.gw, false)).toBe('ok') // rejecting on purpose isn't overload
   })
 
   it('SQL: writes hit the primary only, and replica lag grows while it is overloaded', () => {

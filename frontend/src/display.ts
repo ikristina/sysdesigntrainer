@@ -13,10 +13,10 @@ export const healthColor: Record<Health, string> = {
   idle: 'var(--ink)', ok: 'var(--ok-text)', warn: 'var(--amber-text)', bad: 'var(--coral)', dead: 'var(--ink-faint)',
 }
 
-/** bad = saturated or failing more than 1% here; warn = ρ ≥ 0.85. */
-export function healthOf(m: { lambda: number; rho: number; dropped: number } | undefined, killed: boolean): Health {
+/** bad = saturated or failing more than 1% here (rate-limit rejections don't count); warn = ρ ≥ 0.85. */
+export function healthOf(m: { lambda: number; rho: number; dropped: number; limited?: number } | undefined, killed: boolean): Health {
   if (killed) return 'dead'
   if (!m || m.lambda <= 0) return 'idle'
-  if (m.rho >= 1 || m.dropped / m.lambda > 0.01) return 'bad'
+  if (m.rho >= 1 || (m.dropped - (m.limited ?? 0)) / m.lambda > 0.01) return 'bad'
   return m.rho >= 0.85 ? 'warn' : 'ok'
 }

@@ -54,8 +54,8 @@ export function BlockNode({ id, data }: NodeProps<FlowNode>) {
   const replicas = data.params.replicas ?? data.params.read_replicas
   const stats = health === 'dead' ? (m?.note === 'bypassed' ? 'bypassed' : 'down') // a dead cache with when_down: bypass
     : m && m.lambda > 0 ? [
-      m.dropped / m.lambda > 0.005 ? `${fmtPct((100 * m.dropped) / m.lambda)} err` : '',
-      m.note ?? '',
+      (m.dropped - (m.limited ?? 0)) / m.lambda > 0.005 ? `${fmtPct((100 * (m.dropped - (m.limited ?? 0))) / m.lambda)} err` : '',
+      m.limited ? `${fmtPct((100 * m.limited) / m.lambda)} rate limited` : m.note ?? '',
     ].filter(Boolean).join(' · ') : ''
   const boxes = m && (def.simBehavior === 'queue' || def.simBehavior === 'stream')
     ? Math.min(10, Math.ceil(Math.log10(1 + m.queue) * 2)) : 0
