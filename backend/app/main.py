@@ -45,11 +45,12 @@ async def ws(websocket: WebSocket) -> None:
                 link.state = msg["state"]
             elif kind in ("load_notes", "save_notes"):
                 try:
-                    lesson = str(msg.get("lesson", ""))
+                    lesson, variant = str(msg.get("lesson", "")), str(msg.get("variant", ""))
                     if kind == "save_notes":
-                        solutions.save(lesson, str(msg.get("title", "")), list(msg.get("sections", [])))
+                        solutions.save(lesson, variant, str(msg.get("title", "")), list(msg.get("sections", [])))
                     else:
-                        await websocket.send_json({"op": "notes", "args": {"lesson": lesson, "notes": solutions.load(lesson)}})
+                        notes = solutions.load(lesson, variant)
+                        await websocket.send_json({"op": "notes", "args": {"lesson": lesson, "variant": variant, "notes": notes}})
                 except (ValueError, OSError):
                     pass  # bad id or disk trouble: the browser keeps its localStorage copy
     except WebSocketDisconnect:

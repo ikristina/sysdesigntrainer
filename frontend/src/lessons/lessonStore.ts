@@ -1,7 +1,7 @@
 // Lesson state: which lesson, variant and step; notes per step; hints shown; and whether the
 // success checks have held for 10 s at the variant's traffic. Progress is saved per lesson in
-// localStorage, and so is the lesson's design (a separate key from the sandbox design).
-// With the backend running, notes are also kept in solutions/<lesson>.md (link.ts), so they outlive the browser.
+// localStorage. Each variant keeps its own notes, step and design (a separate key from the sandbox design).
+// With the backend running, notes are also kept in solutions/<lesson>.<variant>.md (link.ts), so they outlive the browser.
 import { create } from 'zustand'
 import { TICK_S } from '../sim/engine'
 import { useSim } from '../simStore'
@@ -22,10 +22,22 @@ type Progress = {
   notes: Partial<Record<NoteKey, string>> // per step, plus 'solution' (the lesson's own box)
   hints: number // how many hints are shown
   passed: string[] // variant ids (or "custom") whose checks held for HOLD_S
+  other?: Record<string, { notes: Progress['notes']; step: number }> // other variants' notes and step, kept while you work on this one
 }
 type State = { lesson: Lesson | null; progress: Progress; heldS: number }
 
 const progressKey = (id: string) => `sysdesign.progress.${id}`
+
+/** Open a variant's own design (the starter graph the first time). Before designs were per variant they lived
+ *  under one key per lesson: that design moves to the variant you're on when you first open the lesson. */
+function openDesign(l: Lesson, variantId: string) {
+  const key = `sysdesign.lesson.${l.id}.${variantId}`, legacy = `sysdesign.lesson.${l.id}`
+  try {
+    const old = localStorage.getItem(legacy)
+    if (old !== null) { if (localStorage.getItem(key) === null) localStorage.setItem(key, old); localStorage.removeItem(legacy) }
+  } catch { /* no storage: the starter graph it is */ }
+  useDesign.getState().open(key, l.starter_graph ? graph(l.starter_graph) : undefined)
+}
 const fresh = (l: Lesson): Progress => ({ variantId: l.variants[0].id, custom: null, step: 0, notes: {}, hints: 0, passed: [] })
 
 export const useLesson = create<State>(() => ({ lesson: null, progress: { variantId: '', custom: null, step: 0, notes: {}, hints: 0, passed: [] }, heldS: 0 }))
@@ -50,7 +62,7 @@ export function startLesson(id: string) {
   if (!lesson) return
   const progress = { ...fresh(lesson), ...load(progressKey(id), {}) }
   useLesson.setState({ lesson, progress, heldS: 0 })
-  useDesign.getState().open(`sysdesign.lesson.${id}`, lesson.starter_graph ? graph(lesson.starter_graph) : undefined)
+  openDesign(lesson, progress.variantId)
   setLessonTraffic()
 }
 export const stopLesson = () => useLesson.setState({ lesson: null, heldS: 0 })
@@ -67,7 +79,17 @@ export function runLoadTest() {
   useSim.getState().play()
 }
 
-export const setVariant = (variantId: string) => { update(() => ({ variantId, custom: null }), true); setLessonTraffic() }
+/** Switch variant: park this one's notes and step, bring back the other's (fresh the first time), open its design. */
+export function setVariant(variantId: string) {
+  const { lesson, progress: p } = useLesson.getState()
+  if (lesson && variantId !== p.variantId) {
+    const other = { ...p.other, [p.variantId]: { notes: p.notes, step: p.step } }
+    const next = other[variantId] ?? { notes: {}, step: 0 }
+    update(() => ({ variantId, custom: null, notes: next.notes, step: next.step, other }), true)
+    openDesign(lesson, variantId)
+  } else update(() => ({ variantId, custom: null }), true)
+  setLessonTraffic()
+}
 /** Merge changed requirements over earlier ones (one level deep), then point traffic at them. */
 export function setCustom(c: Custom) {
   update((p) => ({ custom: {

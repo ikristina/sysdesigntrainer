@@ -54,7 +54,7 @@ index.html ── loads ──> src/main.tsx ── renders ──> <App/>
 
   mode.ts: URL hash #/  |  #/lesson/<id>  |  #/explainer/<id>  |  #/compare/<id>
      ├─ sandbox:   store.open('sysdesign.design')            (your autosaved design)
-     ├─ lesson:    lessons/lessonStore.ts ── store.open('sysdesign.lesson.<id>', starter graph)
+     ├─ lesson:    lessons/lessonStore.ts ── store.open('sysdesign.lesson.<id>.<variant>', starter graph)
      │               left: <LessonPanel/> + <Palette/>, header: <StepNav/>, right: + <SuccessPanel/>
      └─ explainer: explainers/player.ts ── store.open(null, step's graph)   (never saved)
                      left: <ExplainerPanel/>, canvas read-only, no traffic bar
@@ -263,7 +263,7 @@ They only change `simStore` (rps, read ratio, spike end time, killed and partiti
 **...pick a lesson from the mode menu**
 1. `go()` sets `location.hash = '#/lesson/p99-fix'`. The browser fires `hashchange`, and `mode.ts` calls `enter()`.
 2. `enter()` pauses and resets the sim, clears kills and highlights, and calls `startLesson('p99-fix')`.
-3. `startLesson` reads saved progress from `localStorage['sysdesign.progress.p99-fix']` (variant, step, notes, hints, passed), opens the lesson's own design (`sysdesign.lesson.p99-fix`, or the starter graph the first time), and sets the traffic sliders to the variant's traffic.
+3. `startLesson` reads saved progress from `localStorage['sysdesign.progress.p99-fix']` (variant, step, notes, hints, passed), opens the variant's own design (`sysdesign.lesson.p99-fix.cheap-fix`, or the starter graph the first time), and sets the traffic sliders to the variant's traffic.
 4. `App` re-renders for the new mode: the lesson panel on the left, step pills in the header, success criteria on the right. Your sandbox design is untouched; switching back to Sandbox reopens it.
 
 **...press ▶ Run load test (lesson)**
@@ -426,7 +426,7 @@ Both are JSON files in the repo root. The formats are in `docs/SPEC.md` ("Lesson
 
 **Tiers and topics:** every lesson file has a `tier` (1 · Start here, 2 · Core, 3 · Deep cuts) and 1-3 `topics` from `TOPICS` in `content.ts`. The header menu lists lessons and compare lessons by tier (`tiers()` in `content.ts`), marked (fix-it) or (compare), with ✓ once you've passed any variant or written a compare verdict in this browser. Topics show as tags under the lesson title. Your own study order goes in `solutions/my-order.json` (gitignored): `{ "tiers": [[ids], [ids], [ids]] }`. Lessons listed there take that tier and order; the rest keep their file's tier, after them, A-Z. The dev server reloads when you edit it, and it ends up in a static build, so don't publish a build made with it.
 
-**Passing** means all checks green for 10 s at the variant's traffic (section 5). Each step has a notes box, and the lesson has one more, **Solution notes**, for the final answer. Notes are saved in localStorage and Claude reads them, which is how the estimation scratchpad works. With the backend running they're also kept in `solutions/<lesson-id>.md` at the repo root (gitignored, since the repo is public), so they survive a new browser or cleared site data: `link.ts` asks for the file when a lesson opens (`load_notes`) and writes it 0.5 s after an edit (`save_notes`); `backend/app/solutions.py` reads and writes it. The file wins over the browser's copy; with no file yet, the browser's notes become it. Each note is a `<!-- note: <key> -->` line, then a `## Title` heading, then the text, so you can edit the file by hand (reload the lesson after).
+**Passing** means all checks green for 10 s at the variant's traffic (section 5). Each step has a notes box, and the lesson has one more, **Solution notes**, for the final answer. Each variant has its own notes, step and design: switching variants parks the current ones (`progress.other`) and brings back the other's, fresh the first time. Notes are saved in localStorage and Claude reads them, which is how the estimation scratchpad works. With the backend running they're also kept in `solutions/<lesson-id>.<variant-id>.md` at the repo root (gitignored, since the repo is public), so they survive a new browser or cleared site data: `link.ts` asks for the file when a lesson opens or the variant changes (`load_notes`) and writes it 0.5 s after an edit (`save_notes`); `backend/app/solutions.py` reads and writes it. The file wins over the browser's copy; with no file yet, the browser's notes become it. Each note is a `<!-- note: <key> -->` line, then a `## Title` heading, then the text, so you can edit the file by hand (reload the lesson after).
 
 **The numbers are tested, not guessed.** `content.test.ts` runs the simulator on each lesson: the starter (or a naive design) must fail, the intended design must pass, and an over-provisioned one must break the cost limit. For each explainer it checks the outcome every caption claims (for example "one server saturates at 1.5k rps"). If you change a block's defaults or the sim model, these tests tell you which lesson needs retuning.
 

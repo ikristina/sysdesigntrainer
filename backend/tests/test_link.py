@@ -164,16 +164,29 @@ def test_lesson_notes_round_trip_on_disk(client, tmp_path, monkeypatch):
     from app import solutions
     monkeypatch.setattr(solutions, "DIR", tmp_path)
     with client.websocket_connect("/ws") as ws:
-        ws.send_json({"type": "load_notes", "lesson": "url-shortener"})
-        assert ws.receive_json() == {"op": "notes", "args": {"lesson": "url-shortener", "notes": None}}
+        ws.send_json({"type": "load_notes", "lesson": "url-shortener", "variant": "read-heavy"})
+        assert ws.receive_json() == {"op": "notes", "args": {"lesson": "url-shortener", "variant": "read-heavy", "notes": None}}
         sections = [{"key": "estimation", "title": "Estimation", "text": "100M URLs\n## not a section"},
                     {"key": "design", "title": "Design", "text": "  "},
                     {"key": "solution", "title": "Solution notes", "text": "cache + SQL"}]
-        ws.send_json({"type": "save_notes", "lesson": "url-shortener", "title": "URL Shortener", "sections": sections})
-        ws.send_json({"type": "load_notes", "lesson": "url-shortener"})
+        ws.send_json({"type": "save_notes", "lesson": "url-shortener", "variant": "read-heavy", "title": "URL Shortener", "sections": sections})
+        ws.send_json({"type": "load_notes", "lesson": "url-shortener", "variant": "read-heavy"})
         assert ws.receive_json()["args"]["notes"] == {"estimation": "100M URLs\n## not a section", "solution": "cache + SQL"}
-        assert (tmp_path / "url-shortener.md").read_text().startswith("# URL Shortener\n")
-        ws.send_json({"type": "save_notes", "lesson": "../../etc/x", "title": "", "sections": sections})  # ignored
-    assert [p.name for p in tmp_path.iterdir()] == ["url-shortener.md"]
-    with pytest.raises(ValueError):  # the write above lands outside tmp_path, so only this guard proves it's refused
-        solutions.path("../../etc/x")
+        assert (tmp_path / "url-shortener.read-heavy.md").read_text().startswith("# URL Shortener\n")
+        ws.send_json({"type": "load_notes", "lesson": "url-shortener", "variant": "write-heavy"})  # its own notes: none yet
+        assert ws.receive_json()["args"]["notes"] is None
+        ws.send_json({"type": "save_notes", "lesson": "../../etc/x", "variant": "v", "title": "", "sections": sections})  # ignored
+        ws.send_json({"type": "save_notes", "lesson": "url-shortener", "variant": "../x", "title": "", "sections": sections})  # ignored
+    assert [p.name for p in tmp_path.iterdir()] == ["url-shortener.read-heavy.md"]
+    for bad in (("../../etc/x", "v"), ("url-shortener", "../x")):  # the writes above land outside tmp_path, so only this guard proves they're refused
+        with pytest.raises(ValueError):
+            solutions.path(*bad)
+
+
+def test_old_per_lesson_notes_move_to_the_first_variant_opened(tmp_path, monkeypatch):
+    from app import solutions
+    monkeypatch.setattr(solutions, "DIR", tmp_path)
+    (tmp_path / "mcp-lambda.md").write_text("# MCP\n<!-- note: twist -->\n## Twist\nback off\n")
+    assert solutions.load("mcp-lambda", "runaway-agent") == {"twist": "back off"}
+    assert [p.name for p in tmp_path.iterdir()] == ["mcp-lambda.runaway-agent.md"]
+    assert solutions.load("mcp-lambda", "slow-endpoint") is None
