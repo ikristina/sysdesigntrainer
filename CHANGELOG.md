@@ -4,6 +4,7 @@ What's new in System Design Trainer, newest first. Full detail: `git log`.
 
 ## 2026-12-03
 
+- **MCP tools on Lambda lesson:** the starting diagram now names each box (partner agent, MCP gateway, interceptor, config cache, SSM Parameter Store, tools Lambda, backend API).
 - **Weak spots in Anki (optional):** put `{ "deck": "<deck name>" }` in `solutions/anki.json` and, with an Anki MCP server connected, Claude also sends each weak-spot question it writes, and each quiz question you miss, to that deck as a card: the question on the front, the answer and why on the back. The in-app quiz stays as it is.
 
 ## 2026-12-01

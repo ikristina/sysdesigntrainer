@@ -1,17 +1,17 @@
 {
   "version": 1,
   "nodes": [
-    { "id": "agent", "type": "client", "position": { "x": 0, "y": 160 }, "params": {} },
-    { "id": "gateway", "type": "service", "position": { "x": 240, "y": 160 },
+    { "id": "agent", "label": "Partner AI agent", "type": "client", "position": { "x": 0, "y": 160 }, "params": {} },
+    { "id": "gateway", "label": "MCP gateway", "type": "service", "position": { "x": 240, "y": 160 },
       "params": { "replicas": 1, "capacity_rps": 100000, "base_latency_ms": 5 } },
-    { "id": "interceptor", "type": "function", "position": { "x": 480, "y": 40 },
+    { "id": "interceptor", "label": "Interceptor Lambda (auth check)", "type": "function", "position": { "x": 480, "y": 40 },
       "params": { "replicas": 100, "capacity_rps": 50, "base_latency_ms": 20 } },
-    { "id": "registry", "type": "cache", "position": { "x": 720, "y": 0 }, "params": { "hit_ratio": 0.999 } },
-    { "id": "ssm", "type": "service", "position": { "x": 960, "y": 0 },
+    { "id": "registry", "label": "In-memory config cache", "type": "cache", "position": { "x": 720, "y": 0 }, "params": { "hit_ratio": 0.999 } },
+    { "id": "ssm", "label": "SSM Parameter Store", "type": "service", "position": { "x": 960, "y": 0 },
       "params": { "replicas": 1, "capacity_rps": 40, "base_latency_ms": 20 } },
-    { "id": "tools", "type": "function", "position": { "x": 480, "y": 280 },
+    { "id": "tools", "label": "Tools Lambda", "type": "function", "position": { "x": 480, "y": 280 },
       "params": { "replicas": 100, "capacity_rps": 6, "base_latency_ms": 20 } },
-    { "id": "backend", "type": "service", "position": { "x": 720, "y": 280 },
+    { "id": "backend", "label": "Backend API (other team)", "type": "service", "position": { "x": 720, "y": 280 },
       "params": { "replicas": 2, "capacity_rps": 200, "base_latency_ms": 150 } }
   ],
   "edges": [
