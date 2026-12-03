@@ -65,6 +65,7 @@ When the user gets something wrong or is clearly unsure, add 1-3 questions on th
 - Append only. Don't delete or rewrite questions there unless asked.
 - The file is gitignored (the repo is public): never commit it. If it doesn't exist, create it as `{ "topic": "My weak spots (Claude adds these)", "questions": [] }` plus your questions, and tell the user to restart the dev server once (new quiz files are only picked up at startup).
 - After editing, run `cd frontend && npx vitest run src/quiz`. The open app reloads with the new questions.
+- **Anki (optional):** if `solutions/anki.json` exists (`{ "deck": "<deck name>" }`, gitignored) and Anki MCP tools are connected, also send each new weak-spot question, and each `get_quiz` miss, to that deck as a card: the question alone on the front (no choices), the answer and why on the back. Search the deck for the question first (one card per question) and follow the deck's profile (`get_deck_profile`). No file or no Anki tools: skip it silently.
 
 ## Commands
 - Backend: `cd backend && uv run uvicorn app.main:app --reload --port 8000`

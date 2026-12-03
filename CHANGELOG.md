@@ -2,6 +2,10 @@
 
 What's new in System Design Trainer, newest first. Full detail: `git log`.
 
+## 2026-12-03
+
+- **Weak spots in Anki (optional):** put `{ "deck": "<deck name>" }` in `solutions/anki.json` and, with an Anki MCP server connected, Claude also sends each weak-spot question it writes, and each quiz question you miss, to that deck as a card: the question on the front, the answer and why on the back. The in-app quiz stays as it is.
+
 ## 2026-12-01
 
 - **Hot keys hit streams too:** with a hot-key share set, a stream (Kafka, Kinesis) puts that key's messages on one partition, so the one consumer that owns it falls behind however many you add. Kafka vs SQS has a new scenario: one big merchant sends 30% of the events (Kafka's lag grows to ~21k, SQS stays flat but loses per-merchant order).
