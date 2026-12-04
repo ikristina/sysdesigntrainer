@@ -13,6 +13,7 @@ export const fn: BlockDef = {
   cost: 0, requestCost: { read: 1.03, write: 1.03 },
   params: [
     { ...replicas(100), label: 'Max instances', max: 10_000 },
-    capacity(10), latency(50), timeout(3000),
+    // A slow call means under 1 call/s per instance (2.5 s -> 0.4), so allow fractions.
+    { ...capacity(10), label: 'Capacity / instance', min: 0.01 }, latency(50), timeout(3000),
   ],
 }
