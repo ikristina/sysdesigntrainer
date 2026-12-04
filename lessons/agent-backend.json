@@ -17,7 +17,7 @@
       ],
       "traffic": { "rps": 5, "read_ratio": 1, "following": 6 },
       "success": { "p99_ms": 20000, "error_pct": 0.5, "max_cost_hr": 28, "needs_fanout": true },
-      "twist": "A prompt change makes agents loop: 15 calls per task. Apply with set_traffic(following=15). What happens to task time and cost? How would you cap steps or tokens per task, and where is that enforced?"
+      "twist": "A prompt change makes agents loop: 15 calls per task. Apply with set_traffic(following=15). What happens to task time and cost? How would you cap steps or tokens per task, where is that enforced, and what happens to a task that hits the cap?"
     },
     {
       "id": "background",
@@ -31,7 +31,7 @@
       ],
       "traffic": { "rps": 20, "read_ratio": 1, "following": 6 },
       "success": { "p99_ms": 300, "error_pct": 0.1, "max_cost_hr": 90, "max_backlog": 50, "needs_fanout": true },
-      "twist": "The LLM provider is down for 30 s: kill_node on the LLM block, then restore_node. Tasks get redelivered; what happens to a task that was on step 4 of 6? (Checkpoint each step, or replay from the start?)"
+      "twist": "The LLM provider is down for 30 s: kill_node on the LLM block, then restore_node. Tasks get redelivered; what happens to a task that was on step 4 of 6? (Checkpoint each step, or replay from the start?) If step 4 issued a refund, what stops the replay refunding twice?"
     }
   ],
   "starter_graph": null,
@@ -41,5 +41,5 @@
     "Assistant: 5 tasks x 6 calls is the LLM's real rate; size the pool for that at about 80% busy, and make each timeout longer than a whole task. Background: put something between the request and the agent loop so the request returns at once, and give whatever runs the loop a timeout longer than a task."
   ],
   "steps": ["requirements", "estimation", "api_and_data_model", "design", "load_test", "twist", "postmortem"],
-  "_notes": "Sequential fan-out read with following 6: 5 tasks/s = 30 LLM calls/s, a task is 6 LLM calls in a row. Each LLM replica queues on its own (c = 10). Assistant: 7 replicas (rho 0.86) collapse under the task's 6x tail; 8 (rho 0.75): task p99 ~16.5 s, $24.20; 9: ~14.5 s, $27.20; 10 ($30.20) break the budget; without a fan-out edge the 'needs_fanout' check fails. Background: 120 calls/s. Queue -> 1 worker (timeout 120 s) -> LLM. 26-29 replicas: submit p99 ~36 ms, $78-87; 22 fall behind; 30 ($90.35) break the budget. Sync (service -> LLM) has task-length p99. Watch out: with the worker's default 30 s timeout, slow tasks under load time out, get redelivered and add load; give workers a timeout longer than a task. Tool calls aren't modeled; add a Service for tools if the user wants. Checked in frontend/src/lessons/content.test.ts."
+  "_notes": "Sequential fan-out read with following 6: 5 tasks/s = 30 LLM calls/s, a task is 6 LLM calls in a row. Each LLM replica queues on its own (c = 10). Assistant: 7 replicas (rho 0.86) collapse under the task's 6x tail; 8 (rho 0.75): task p99 ~16.5 s, $24.20; 9: ~14.5 s, $27.20; 10 ($30.20) break the budget; without a fan-out edge the 'needs_fanout' check fails. Background: 120 calls/s. Queue -> 1 worker (timeout 120 s) -> LLM. 26-29 replicas: submit p99 ~36 ms, $78-87; 22 fall behind; 30 ($90.35) break the budget. Sync (service -> LLM) has task-length p99. Watch out: with the worker's default 30 s timeout, slow tasks under load time out, get redelivered and add load; give workers a timeout longer than a task. Tool calls aren't modeled; add a Service for tools if the user wants. Discuss (no blocks for these): the runtime, not the model, ends the loop: a step cap, token budget, wall-clock timeout and spend limit per task and per tenant, plus what happens at the cap (fail, summarize progress, or hand to a human). Mutating tools need an idempotency key from task + step: a crash after refund_customer and a retry refunds twice; reads can retry freely. Guardrails in code: validate tool parameters, allowlist tools, human approval for irreversible actions; the model proposes, the runtime decides. If the steps are known up front, a fixed workflow with 1-2 LLM calls is cheaper and easier to test than an agent. Article: Aced, 'Agentic AI Architectures', 'Deep dive: control flow' and 'When to use it, and when not to'. Checked in frontend/src/lessons/content.test.ts."
 }
