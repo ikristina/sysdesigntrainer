@@ -87,6 +87,8 @@ export function setVariant(variantId: string) {
     const next = other[variantId] ?? { notes: {}, step: 0 }
     update(() => ({ variantId, custom: null, notes: next.notes, step: next.step, other }), true)
     openDesign(lesson, variantId)
+    useSim.getState().pause() // the last run's numbers belong to the other variant's design
+    useSim.getState().reset()
   } else update(() => ({ variantId, custom: null }), true)
   setLessonTraffic()
 }

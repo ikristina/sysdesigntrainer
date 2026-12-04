@@ -1,4 +1,5 @@
 import { expect, it, vi } from 'vitest'
+import { useSim } from '../simStore'
 import { goStep, setNote, setVariant, startLesson, useLesson } from './lessonStore'
 
 const mem = new Map<string, string>() // the lesson saves progress and designs to localStorage
@@ -18,4 +19,13 @@ it('each variant keeps its own notes and step', () => {
   expect(useLesson.getState().progress.notes).toEqual({ twist: 'reserve concurrency' })
   expect([...mem.keys()].filter((k) => k.startsWith('sysdesign.lesson.')).sort()) // one design per variant
     .toEqual(['sysdesign.lesson.mcp-lambda.runaway-agent', 'sysdesign.lesson.mcp-lambda.slow-endpoint'])
+})
+
+it('switching variant stops the sim and clears the last run', () => {
+  startLesson('mcp-lambda')
+  setVariant('runaway-agent')
+  useSim.getState().tick()
+  expect(useSim.getState().sim.t).toBeGreaterThan(0)
+  setVariant('slow-endpoint')
+  expect(useSim.getState()).toMatchObject({ running: false, sim: { t: 0 } })
 })

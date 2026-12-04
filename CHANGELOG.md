@@ -4,7 +4,7 @@ What's new in System Design Trainer, newest first. Full detail: `git log`.
 
 ## 2026-12-03
 
-- **Each lesson variant has its own notes, step and diagram.** Switching variants no longer carries the other variant's postmortem or design across; switching back brings yours back. Notes files are now `solutions/<lesson>.<variant>.md`; an old `solutions/<lesson>.md` moves to the first variant you open.
+- **Each lesson variant has its own notes, step and diagram.** Switching variants no longer carries the other variant's postmortem or design across; switching back brings yours back. Switching also stops the simulator and clears the last run, so its numbers aren't shown on the new diagram. Notes files are now `solutions/<lesson>.<variant>.md`; an old `solutions/<lesson>.md` moves to the first variant you open.
 - **Rate limits no longer look like overload:** an API gateway rejecting calls above its rate limit stays green and shows "N% limited" instead of turning red with "N% err". It still turns red if it is saturated or failing for other reasons.
 - **MCP tools on Lambda lesson:** the starting diagram now names each box (partner agent, MCP gateway, interceptor, config cache, SSM Parameter Store, tools Lambda, backend API).
 - **Weak spots in Anki (optional):** put `{ "deck": "<deck name>" }` in `solutions/anki.json` and, with an Anki MCP server connected, Claude also sends each weak-spot question it writes, and each quiz question you miss, to that deck as a card: the question on the front, the answer and why on the back. The in-app quiz stays as it is.
