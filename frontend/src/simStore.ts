@@ -21,6 +21,7 @@ type Sim = {
   following: number   // fan-out on read: fetches per read (edges marked fanout 'read')
   spikeUntil: number // sim time when the current spike ends
   spikeMultiplier: number
+  spikePreset: typeof SPIKE // what the Spike button does (a lesson sets its own)
   killed: string[]
   partitioned: string[] // regions whose border is cut
   replicasDown: Record<string, number> // dead replicas per block (the rest keep serving)
@@ -51,6 +52,7 @@ export const useSim = create<Sim>((set, get) => ({
   ...TRAFFIC_DEFAULTS,
   spikeUntil: 0,
   spikeMultiplier: SPIKE.multiplier,
+  spikePreset: SPIKE,
   ...NO_FAULTS,
   highlight: { ids: [], message: '' },
   sim: initialSim(),
@@ -77,7 +79,7 @@ export const useSim = create<Sim>((set, get) => ({
   }),
 
   setTraffic: (t) => set(t),
-  spike: (multiplier = SPIKE.multiplier, seconds = SPIKE.seconds) =>
+  spike: (multiplier = get().spikePreset.multiplier, seconds = get().spikePreset.seconds) =>
     set((s) => ({ spikeUntil: s.sim.t + seconds, spikeMultiplier: multiplier })),
   setFlag: (list, id, on) => set((s) => ({ [list]: on ? [...new Set([...s[list], id])] : s[list].filter((k) => k !== id) })),
   setReplicasDown: (id, count) => set((s) => {

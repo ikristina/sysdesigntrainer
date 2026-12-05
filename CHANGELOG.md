@@ -15,6 +15,7 @@ What's new in System Design Trainer, newest first. Full detail: `git log`.
 
 ## 2026-12-04
 
+- **Spike button:** in a lesson it fires that lesson's own spike (for example ×2 for 20 s), so you can replay the twist yourself. Outside lessons it's still ×3 for 10 s.
 - **Traffic:** type an exact rps in the box next to the slider (Enter to apply). The slider still works for rough changes.
 
 ## 2026-12-03

@@ -4,7 +4,7 @@
 // With the backend running, notes are also kept in solutions/<lesson>.<variant>.md (link.ts), so they outlive the browser.
 import { create } from 'zustand'
 import { TICK_S } from '../sim/engine'
-import { useSim } from '../simStore'
+import { SPIKE, useSim } from '../simStore'
 import { load, save } from '../storage'
 import { useDesign } from '../store'
 import { checks, graph, lessons, simTraffic, type CompareLesson, type Lesson, type Requirements, type StepName } from './content'
@@ -65,12 +65,18 @@ export function startLesson(id: string) {
   openDesign(lesson, progress.variantId)
   setLessonTraffic()
 }
-export const stopLesson = () => useLesson.setState({ lesson: null, heldS: 0 })
+export const stopLesson = () => { useLesson.setState({ lesson: null, heldS: 0 }); useSim.setState({ spikePreset: SPIKE }) }
 
-/** Point the traffic controls at the active requirements. */
+/** Point the traffic controls (and the Spike button) at the active requirements. */
 function setLessonTraffic() {
-  const { traffic } = active(useLesson.getState())
-  useSim.getState().setTraffic(simTraffic(traffic))
+  const st = useLesson.getState(), req = active(st)
+  useSim.getState().setTraffic(simTraffic(req.traffic))
+  useSim.setState({ spikePreset: lessonSpike(`${req.twist ?? ''} ${st.lesson!.brief}`) })
+}
+// ponytail: reads "spike(multiplier=2, seconds=20)" or "spike(5, 60)" from the lesson text; add a spike field to lessons if the wording drifts.
+export function lessonSpike(text: string) {
+  const m = text.match(/spike\((?:multiplier=)?([\d.]+),\s*(?:seconds=)?([\d.]+)\)/)
+  return m ? { multiplier: Number(m[1]), seconds: Number(m[2]) } : SPIKE
 }
 /** "▶ Run load test": the variant's traffic, from a clean sim. */
 export function runLoadTest() {

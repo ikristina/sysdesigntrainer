@@ -1,12 +1,12 @@
 // Header controls for the simulator: traffic, read/write mix, spike, kill, partition, run/pause.
-import { SPIKE, useSim } from '../simStore'
+import { useSim } from '../simStore'
 import { useDesign } from '../store'
 
 // The rps slider is logarithmic (10 rps to 1M rps), rounded to 2 significant digits.
 const toRps = (x: number) => Number((10 ** x).toPrecision(2))
 
 export function TrafficBar() {
-  const { running, rps, readRatio, hotKey, payloadKb, followers, following, play, pause, reset, setTraffic, spike, setFlag, killed, partitioned } = useSim()
+  const { running, spikePreset: sp, rps, readRatio, hotKey, payloadKb, followers, following, play, pause, reset, setTraffic, spike, setFlag, killed, partitioned } = useSim()
   const spiking = useSim((s) => s.sim.t < s.spikeUntil)
   const selected = useDesign((s) => s.nodes.find((n) => n.selected))
   const read = Math.round(readRatio * 100)
@@ -46,8 +46,8 @@ export function TrafficBar() {
         </div>
       </details>
       <button className="btn sk btn--spike" onClick={() => spike()} disabled={!running}
-        title={`Multiply traffic by ${SPIKE.multiplier} for ${SPIKE.seconds} s`}>
-        ⚡ {spiking ? 'Spiking…' : `Spike ×${SPIKE.multiplier}`}
+        title={`Multiply traffic by ${sp.multiplier} for ${sp.seconds} s`}>
+        ⚡ {spiking ? 'Spiking…' : `Spike ×${sp.multiplier}`}
       </button>
       <button className="btn sk" disabled={!selected} title={selected ? '' : 'Select a block first'}
         onClick={() => selected && setFlag('killed', selected.id, !killed.includes(selected.id))}>
