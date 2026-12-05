@@ -1,5 +1,4 @@
 // Header controls for the simulator: traffic, read/write mix, spike, kill, partition, run/pause.
-import { fmtCount } from '../display'
 import { SPIKE, useSim } from '../simStore'
 import { useDesign } from '../store'
 
@@ -17,7 +16,12 @@ export function TrafficBar() {
       <label className="traffic__ctl">Traffic
         <input type="range" min={1} max={6} step={0.01} value={Math.log10(rps)}
           aria-label="Requests per second" onChange={(e) => setTraffic({ rps: toRps(Number(e.target.value)) })} />
-        <b className="traffic__val">{fmtCount(rps)} rps</b>
+        {/* Typed value applies on Enter or blur; key resyncs it when the slider moves. */}
+        <input key={rps} type="number" className="traffic__num" min={10} max={1_000_000} step={1000} defaultValue={rps}
+          aria-label="Requests per second (type a number)"
+          onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+          onBlur={(e) => { const v = Number(e.target.value); if (v >= 10 && v <= 1_000_000) setTraffic({ rps: v }); else e.target.value = String(rps) }} />
+        rps
       </label>
       <label className="traffic__ctl">Read / write
         <input type="range" min={0} max={100} step={1} value={read}

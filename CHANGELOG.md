@@ -13,6 +13,10 @@ What's new in System Design Trainer, newest first. Full detail: `git log`.
 
 - **Dark theme.** A 🌙/☀️ button in the header switches between light and dark. It remembers your choice and, the first time, follows your system setting.
 
+## 2026-12-04
+
+- **Traffic:** type an exact rps in the box next to the slider (Enter to apply). The slider still works for rough changes.
+
 ## 2026-12-03
 
 - **Function (Lambda) block:** Capacity / instance now takes fractions like 0.4, for calls slower than 1 s (it stopped at 1 before). The field is labelled per instance, as the lessons call it.

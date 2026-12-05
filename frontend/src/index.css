@@ -28,6 +28,7 @@ body { margin: 0; background: var(--paper); }
 .traffic__ctl { display: flex; align-items: center; gap: 8px; }
 .traffic__ctl input { width: 80px; accent-color: var(--ink); }
 .traffic__val { min-width: 40px; }
+.traffic__ctl input.traffic__num { width: 84px; font: inherit; }
 .traffic__more { position: relative; }
 .traffic__more summary { list-style: none; cursor: pointer; }
 .traffic__more summary::-webkit-details-marker { display: none; }
