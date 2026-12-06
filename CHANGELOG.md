@@ -2,6 +2,10 @@
 
 What's new in System Design Trainer, newest first. Full detail: `git log`.
 
+## 2026-12-06
+
+- **Dark theme.** A 🌙/☀️ button in the header switches between light and dark. It remembers your choice and, the first time, follows your system setting.
+
 ## 2026-12-03
 
 - **Each lesson variant has its own notes, step and diagram.** Switching variants no longer carries the other variant's postmortem or design across; switching back brings yours back. Switching also stops the simulator and clears the last run, so its numbers aren't shown on the new diagram. Notes files are now `solutions/<lesson>.<variant>.md`; an old `solutions/<lesson>.md` moves to the first variant you open.

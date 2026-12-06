@@ -13,6 +13,7 @@ import { usePlayer } from './explainers/player'
 import { explainers, TIER_LABELS, tiers } from './lessons/content'
 import { LessonPanel, StepNav, SuccessPanel } from './lessons/LessonPanel'
 import { active, isDone, useLesson } from './lessons/lessonStore'
+import { toggleTheme, useTheme } from './theme'
 import { go, hashOf, parseHash, useMode } from './mode'
 import { NotesPanel } from './notes/NotesPanel'
 import { QuizPanel } from './quiz/QuizPanel'
@@ -40,6 +41,7 @@ export default function App() {
   const lessonState = useLesson()
   useCompare((s) => s.verdict.trim() !== '') // re-render the menu's ✓ when a verdict is first written
   const mode = useMode((s) => s.mode)
+  const theme = useTheme((s) => s.theme)
   const explainer = mode.kind === 'explainer'
   const compare = mode.kind === 'compare'
   const step = usePlayer((s) => s.index)
@@ -97,6 +99,7 @@ export default function App() {
         {compare ? <CompareBar /> : !explainer && <TrafficBar />}
         <div className="header__actions">
           <button className="btn btn--claude sk" onClick={() => setTerminal(!terminal)} aria-pressed={terminal}>✦ Ask Claude</button>
+          <button className="btn sk" onClick={toggleTheme} aria-label="Toggle dark theme" title="Light / dark theme">{theme === 'dark' ? '☀️' : '🌙'}</button>
           <button className="btn sk" onClick={() => setSide(side === 'notes' ? null : 'notes')} aria-pressed={side === 'notes'}>📓 Notes</button>
           <button className="btn sk" onClick={() => setSide(side === 'quiz' ? null : 'quiz')} aria-pressed={side === 'quiz'}>🧠 Quiz</button>
           {!compare && <button className="btn sk" onClick={exportFile}>Export JSON</button>}

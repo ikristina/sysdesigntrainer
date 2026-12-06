@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ReactFlowProvider } from '@xyflow/react'
 import '@xyflow/react/style.css' // React Flow's base styles, before ours so ours win
+import './theme' // sets data-theme before first paint
 import './tokens.css'
 import './index.css'
 import App from './App.tsx'

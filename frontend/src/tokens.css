@@ -65,3 +65,56 @@
   --term-muted: #9C988D;
   --term-accent: #D97757;
 }
+
+/* Dark theme: same names, other values. Set by theme.ts as <html data-theme="dark">.
+   Fills are deep and muted so the light ink stays >= 4.5:1; text tokens are the light versions. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --paper: #1F1B29;
+  --panel: #282434;
+  --hover: #322D41;
+  --ink: #C9C3DA;
+  --ink-hover: #DDD8EA;
+  --ink-muted: #A59DBD;
+  --ink-faint: #70698A;
+  --line-faint: #393348;
+
+  --coral: #E87888;
+  --coral-text: #EE9AA6;
+  --coral-soft: #432A35;
+  --amber: #E6B04A;
+  --amber-text: #E8C47A;
+  --amber-fill: #56462A;
+  --amber-soft: #3F3524;
+  --ok: #4CC4A0;
+  --ok-text: #70CFB2;
+  --ok-soft: #1F3A35;
+
+  --violet: #9C86E0;
+  --violet-hover: #B0A0EA;
+  --select-ring: rgba(166, 139, 255, .45);
+
+  --fill-client: #3B2F66;  --flow-client: #FFB938;
+  --fill-traffic: #4F4418; --flow-traffic: #8FA5FF;
+  --fill-compute: #1E3F5E; --flow-compute: #8FA5FF;
+  --fill-cache: #5A2C45;   --flow-cache: #F783AC;
+  --fill-async: #5A3A1C;   --flow-async: #FFA94D;
+  --fill-sql: #17493F;     --flow-sql: #63E6BE;
+  --fill-nosql: #1F4A27;   --flow-nosql: #69DB7C;
+  --fill-ai: #164650;      --flow-ai: #3BC9DB;
+  --fill-hot: #5C323A;
+  --hachure: rgba(232, 120, 136, .4);
+  --fill-dead: #2A2638;
+
+  --card-p99: #432A35;
+  --card-errors: #3F3524;
+  --card-traffic: #373060;
+  --alert-red: #6A3640;
+  --alert-amber: #5E4D2A;
+  --alert-off-stroke: #4A4360;
+  --alert-off-text: #8F87A8;
+
+  --side-a: #8FA0E8;
+  --side-b: #E8AC70;
+}

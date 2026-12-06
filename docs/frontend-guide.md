@@ -88,7 +88,7 @@ A backend analogy:
 | **Zustand** | A tiny state store. `create(...)` defines state plus functions that change it, and returns a hook. `useDesign((s) => s.nodes)` reads a slice, and the component re-renders only when that slice changes. `useDesign.getState()` reads it outside React; `useDesign.subscribe` runs code on every change, which is how autosave works. | `store.ts` |
 | **rough.js** | Draws shapes with a hand-drawn wobble. Its **generator** turns "rectangle 150×64" into SVG path strings, which our components render. A fixed **seed** per node keeps the wobble the same on every render, so it doesn't jitter. | `canvas/rough.ts`, `canvas/RoughPaths.tsx` |
 | **SVG** | The browser's vector drawing format. `<svg>` contains `<path d="M0 0 L10 10"/>` elements. Node shapes and edges are SVG. | `BlockNode.tsx`, `RoughEdge.tsx` |
-| **CSS** | Styling, in one global file. Elements get a `className` and rules in `index.css` target it. Colors and fonts are **CSS variables** (tokens) in `tokens.css`, from `docs/STYLE.md`: `:root { --ink: #3B3355 }` defines one, `var(--ink)` uses it. Components never contain hex values, so a dark theme would be a second set of the same names. SVG gets them through `style={{ stroke: 'var(--ink)' }}`, because SVG attributes like `stroke="..."` don't understand `var()`. | `src/tokens.css`, `src/index.css` |
+| **CSS** | Styling, in one global file. Elements get a `className` and rules in `index.css` target it. Colors and fonts are **CSS variables** (tokens) in `tokens.css`, from `docs/STYLE.md`: `:root { --ink: #3B3355 }` defines one, `var(--ink)` uses it. Components never contain hex values, so the dark theme is a second set of the same names (`:root[data-theme='dark']`, switched by `src/theme.ts`). SVG gets them through `style={{ stroke: 'var(--ink)' }}`, because SVG attributes like `stroke="..."` don't understand `var()`. | `src/tokens.css`, `src/index.css` |
 | **Vitest** | Test runner, like pytest. `describe`/`it` group tests and `expect(x).toBe(y)` asserts. Test files end in `.test.ts` and sit next to the code they test. | `*.test.ts` |
 | **oxlint** | Linter, similar to ruff. Ships with the Vite template. | `npm run lint` |
 | **Browser APIs** | `localStorage`: per-site key/value storage in the browser, kept across reloads (autosave). HTML drag-and-drop (`draggable`, `onDragStart`, `onDrop`): moving palette tiles. `Blob` + a temporary `<a download>`: the Export button. `<input type="file">`: the Import button. | `store.ts`, `Palette.tsx`, `App.tsx` |
@@ -115,7 +115,8 @@ frontend/
     App.tsx               layout + header (mode menu, Claude / Export / Import), columns per mode, alert strip; passes a lesson's p99 limit to MetricsPanel
     mode.ts               sandbox / lesson / explainer / compare, kept in the URL hash; entering a mode resets the run
     link.ts               tutor layer: WebSocket to the backend, state snapshots out, MCP commands in
-    tokens.css            every color and font (docs/STYLE.md), as CSS variables
+    tokens.css            every color and font (docs/STYLE.md), as CSS variables, light and dark
+    theme.ts              light/dark choice: saved in localStorage, sets data-theme on <html>
     index.css             all styles (layout and components), using the tokens
     store.ts              Zustand store: nodes, edges, actions; open(key) swaps designs, autosave to that key
     simStore.ts           Zustand store for the run: traffic (incl. hot key), killed/partitioned, highlight, tick loop,
