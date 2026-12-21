@@ -64,7 +64,9 @@ mcp = MCPServer(
         "When the user asks about a quiz question (\"this question\", \"why is it B?\"), call get_quiz "
         "for the question on screen; until they answer it, help them think it through without giving the answer. "
         "get_quiz also lists the quiz questions they got wrong: use them, and anything they struggle with in a "
-        "lesson or in chat, to add questions to quizzes/weak-spots.json (rules in CLAUDE.md, 'Weak-spots quiz')."
+        "lesson or in chat, to add questions to quizzes/weak-spots.json (rules in CLAUDE.md, 'Weak-spots quiz'). "
+        "Each design also has a free-form Excalidraw sketch (the Simulate | Sketch toggle over the canvas): read it with "
+        "get_sketch to critique a drawing the way you would the sim graph."
     ),
 )
 
@@ -79,12 +81,24 @@ def get_design() -> dict[str, Any]:
 
 
 @mcp.tool()
+def get_sketch() -> dict[str, Any]:
+    """The user's Excalidraw sketch for the open design (sandbox or lesson variant), kept side by side with the
+    sim graph. view: which one the canvas shows now ("sim" or "sketch"). elements: the scene's elements without
+    the editor's bookkeeping: id, type (rectangle, ellipse, diamond, arrow, line, text, image, freedraw, frame), x, y,
+    width, height, colors, label (text inside a shape), text (free text), from/to (ids an arrow is bound to),
+    points (arrows and lines, relative to x/y), groupIds, and customData.blockType on shapes dropped from the
+    app's library (same block types as get_design). Positions are canvas pixels: use them to see what sits
+    near or inside what. The sketch isn't simulated; critique it as a whiteboard drawing."""
+    return link.snapshot().get("sketch") or {"view": "sim", "elements": []}
+
+
+@mcp.tool()
 def get_metrics() -> dict[str, Any]:
     """Latest simulator output. global: offered rps, throughput, errorPct, p50Ms, p99Ms, costHr.
     nodes: per node lambda (rps in), mu (capacity rps), rho (utilization), queue, dropped (rps),
     latencyMs (own), pathMs/pathFail (including everything downstream), health, note.
     Also the traffic settings, whether the sim is running, and which nodes are killed/partitioned."""
-    return {k: v for k, v in link.snapshot().items() if k != "design"}
+    return {k: v for k, v in link.snapshot().items() if k not in ("design", "sketch")}
 
 
 @mcp.tool()

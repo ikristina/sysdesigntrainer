@@ -2,6 +2,10 @@
 
 What's new in System Design Trainer, newest first. Full detail: `git log`.
 
+## 2026-12-21
+
+- **Sketch mode.** A **Simulate | Sketch** toggle over the canvas swaps the simulator for a free-form Excalidraw whiteboard. Its library has every block, in the same pastel colors, and the products (Redis, Kafka, Postgres...) with their logos. The sandbox and each lesson variant keep their own sketch next to their diagram. Ask Claude to critique your sketch: it can read it the same way it reads the diagram.
+
 ## 2026-12-06
 
 - **Dark theme.** A 🌙/☀️ button in the header switches between light and dark. It remembers your choice and, the first time, follows your system setting.

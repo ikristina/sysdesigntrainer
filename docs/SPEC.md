@@ -206,6 +206,7 @@ Works for any two saved designs too, not just presets.
 - `kill_node(id)`, `kill_replica(id, count)`, `restore_replica(id, count)`, `kill_primary(id)` (single-primary SQL), `promote_replica(id)`, `restore_node(id)`, `partition_region(id)`
 - `highlight(node_ids, message)` → draws attention on canvas
 - `advance_step()`, `give_hint(level)`
+- `get_sketch()` → the Excalidraw sketch kept beside the open design (Sketch mode), trimmed to shapes, labels, arrow ends and `customData.blockType`
 - `get_quiz()` → the 🧠 Quiz question on screen (answer only after the user picks) and the user's recent wrong answers
 
 ## Phases

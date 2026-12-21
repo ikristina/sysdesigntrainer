@@ -11,6 +11,7 @@ from app.tools import link, mcp
 
 STATE = {
     "design": {"version": 1, "nodes": [{"id": "svc", "type": "service", "params": {"replicas": 2}}, {"id": "r1", "type": "region", "params": {}}], "edges": []},
+    "sketch": {"view": "sketch", "elements": [{"id": "a", "type": "rectangle", "label": "API", "customData": {"blockType": "service"}}]},
     "running": True,
     "global": {"p99Ms": 42},
 }
@@ -39,6 +40,8 @@ def test_mirror_and_commands(client):
         client.portal.call(_wait_for_state)
         assert call(client, "get_design").structured_content["nodes"][0]["id"] == "svc"
         assert "design" not in call(client, "get_metrics").structured_content
+        assert "sketch" not in call(client, "get_metrics").structured_content
+        assert call(client, "get_sketch").structured_content["elements"][0]["label"] == "API"
 
         call(client, "kill_node", {"id": "svc"})
         assert ws.receive_json() == {"op": "kill_node", "args": {"id": "svc"}}

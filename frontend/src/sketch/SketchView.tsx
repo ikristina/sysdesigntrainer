@@ -1,0 +1,58 @@
+// Sketch mode's canvas: the MIT Excalidraw editor, lazy-loaded (it's large) so the sim view doesn't pay for it.
+// Remounted per design (key), so each design opens its own scene. Saves on every real change, not on pointer moves.
+import { convertToExcalidrawElements, Excalidraw, FONT_FAMILY, getSceneVersion } from '@excalidraw/excalidraw'
+import '@excalidraw/excalidraw/index.css'
+import type { ExcalidrawElementSkeleton } from '@excalidraw/excalidraw/data/transform'
+import type { BinaryFiles, ExcalidrawInitialDataState, LibraryItems } from '@excalidraw/excalidraw/types'
+import { useMemo, useRef } from 'react'
+import { useTheme } from '../theme'
+import { libraryEntries, lightTokens, logoFiles } from './library'
+import { setScene, useSketch } from './sketchStore'
+
+function library(): LibraryItems {
+  return libraryEntries().map((e) => ({
+    id: e.id, name: e.name, status: 'unpublished', created: 0,
+    elements: convertToExcalidrawElements(e.elements as ExcalidrawElementSkeleton[], { regenerateIds: false }),
+  }))
+}
+
+export default function SketchView() {
+  const key = useSketch((s) => s.key)
+  const theme = useTheme((s) => s.theme)
+  return <div className="sketch"><Editor key={key ?? ''} theme={theme} /></div>
+}
+
+function Editor({ theme }: { theme: 'light' | 'dark' }) {
+  const version = useRef(-1)
+  const initialData = useMemo<ExcalidrawInitialDataState>(() => {
+    const scene = useSketch.getState().scene
+    const logos = Object.fromEntries(logoFiles().map((f) => [f.id, f]))
+    return {
+      elements: (scene?.elements ?? []) as ExcalidrawInitialDataState['elements'],
+      files: { ...logos, ...scene?.files } as BinaryFiles, // every logo, so library items show theirs when dropped
+      libraryItems: library(),
+      appState: {
+        viewBackgroundColor: lightTokens['--paper'],
+        currentItemStrokeColor: lightTokens['--ink'],
+        currentItemBackgroundColor: lightTokens['--fill-compute'],
+        currentItemFillStyle: 'solid',
+        currentItemFontFamily: FONT_FAMILY.Excalifont,
+        currentItemRoughness: 1,
+      },
+      scrollToContent: true,
+    }
+  }, [])
+  return (
+    <Excalidraw
+      initialData={initialData}
+      theme={theme}
+      UIOptions={{ canvasActions: { loadScene: false, saveToActiveFile: false, toggleTheme: false } }}
+      onChange={(elements, _appState, files) => {
+        const v = getSceneVersion(elements)
+        if (v === version.current) return
+        version.current = v
+        setScene(elements as unknown as Record<string, unknown>[], files)
+      }}
+    />
+  )
+}

@@ -14,6 +14,8 @@ import { active, goStep, HOLD_S, setCustom, setNotes, setVariant, showHint, useL
 import { useMode } from './mode'
 import { misses, useQuiz } from './quiz/quiz'
 import { isDown, useSim } from './simStore'
+import { useSketch } from './sketch/sketchStore'
+import { sketchForClaude } from './sketch/summary'
 import { useDesign } from './store'
 
 const BACKEND_WS = `ws://${location.hostname}:8000/ws`
@@ -163,6 +165,7 @@ function snapshot() {
     [id, { ...m, mu: Number.isFinite(m.mu) ? m.mu : 'unlimited', health: healthOf(m, isDown(s.killed, id)) }]))
   return {
     design: toDesign(nodes, edges), // design and lesson unrounded: their numbers are exact settings
+    sketch: { view: useSketch.getState().view, ...sketchForClaude(useSketch.getState().scene) }, // the Excalidraw scene, trimmed
     mode: useMode.getState().mode, explainer: explainerState(), lesson: lessonState(s.sim), quiz: quizState(), quiz_misses: misses(),
     ...JSON.parse(JSON.stringify({
       running: s.running, t: s.sim.t,
