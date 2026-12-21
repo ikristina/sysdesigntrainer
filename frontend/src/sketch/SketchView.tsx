@@ -1,6 +1,6 @@
 // Sketch mode's canvas: the MIT Excalidraw editor, lazy-loaded (it's large) so the sim view doesn't pay for it.
 // Remounted per design (key), so each design opens its own scene. Saves on every real change, not on pointer moves.
-import { convertToExcalidrawElements, Excalidraw, FONT_FAMILY, getSceneVersion } from '@excalidraw/excalidraw'
+import { convertToExcalidrawElements, Excalidraw, FONT_FAMILY, hashElementsVersion } from '@excalidraw/excalidraw'
 import '@excalidraw/excalidraw/index.css'
 import type { ExcalidrawElementSkeleton } from '@excalidraw/excalidraw/data/transform'
 import type { BinaryFiles, ExcalidrawInitialDataState, LibraryItems } from '@excalidraw/excalidraw/types'
@@ -29,7 +29,6 @@ export default function SketchView() {
 }
 
 function Editor({ theme }: { theme: 'light' | 'dark' }) {
-  const version = useRef(-1)
   const initialData = useMemo<ExcalidrawInitialDataState>(() => {
     const scene = useSketch.getState().scene
     const logos = Object.fromEntries(logoFiles().map((f) => [f.id, f]))
@@ -48,6 +47,8 @@ function Editor({ theme }: { theme: 'light' | 'dark' }) {
       scrollToContent: true,
     }
   }, [])
+  // The editor's first onChange is the scene it was given: start from its version so that isn't saved back as an edit.
+  const version = useRef(useMemo(() => hashElementsVersion(initialData.elements ?? []), [initialData]))
   return (
     <Excalidraw
       initialData={initialData}
@@ -55,7 +56,7 @@ function Editor({ theme }: { theme: 'light' | 'dark' }) {
       UIOptions={{ canvasActions: { loadScene: false, saveToActiveFile: false, toggleTheme: false } }}
       onLibraryChange={(items) => save(IMPORTED_KEY, items.filter((i) => !ours(i.id)))}
       onChange={(elements, _appState, files) => {
-        const v = getSceneVersion(elements)
+        const v = hashElementsVersion(elements)
         if (v === version.current) return
         version.current = v
         setScene(elements as unknown as Record<string, unknown>[], files)

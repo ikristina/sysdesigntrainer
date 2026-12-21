@@ -7,7 +7,7 @@
 import { create } from 'zustand'
 import { play, scenarioOf, selectScenario, showHint as showCompareHint, sides, useCompare } from './compare/compareStore'
 import { summarize } from './compare/run'
-import { SANDBOX_KEY, toDesign } from './design'
+import { isUnsynced, SANDBOX_KEY, setUnsynced, toDesign } from './design'
 import { healthOf } from './display'
 import { usePlayer } from './explainers/player'
 import { checks, STEP_GUIDE } from './lessons/content'
@@ -70,13 +70,18 @@ const commands: Record<string, (a: Args) => void> = {
   give_hint: (a) => (useMode.getState().mode.kind === 'compare' ? showCompareHint : showHint)(a.level as number),
   // Compare tools.
   run_scenario: (a) => { selectScenario(a.id as string); play() },
-  // Reply to load_design: the open design's file. The file wins; with no file yet, this browser's design becomes it.
+  // Reply to load_design: the open design's file. The file wins, unless this browser has edits the file doesn't
+  // (made with no backend, or before this reply). With no file yet, or an invalid one, this browser's design becomes it.
   design: (a) => {
-    const name = designName()
-    if (!name || a.name !== name) return
-    if (a.data) { try { loadDesignFile(a.data) } catch { /* not a valid design: keep this browser's, and overwrite the file */ } }
-    designLoaded = name // after loading, so that load doesn't queue a save of itself
-    if (!a.data) saveDesign({ name, data: toDesignFile() })
+    const key = useDesign.getState().storageKey, name = designName(key)
+    if (!key || !name || a.name !== name) return
+    let loaded = false
+    if (a.data && !isUnsynced(key)) {
+      applying = true
+      try { loadDesignFile(a.data); loaded = true } catch { /* not a valid design */ } finally { applying = false }
+    }
+    designLoaded = name
+    if (!loaded) saveDesign({ key, name, data: toDesignFile() })
   },
   // Reply to load_notes: the variant's file. The file wins; with no file yet, this browser's notes become it.
   notes: (a) => {
@@ -117,14 +122,31 @@ useLesson.subscribe((s, prev) => {
 const designName = (key = useDesign.getState().storageKey) =>
   key === SANDBOX_KEY ? 'sandbox' : key?.startsWith('sysdesign.lesson.') ? key.slice('sysdesign.lesson.'.length) : null
 let designLoaded: string | null = null // design whose file we've read; as with notes, never save before that
-let pending: { name: string; data: DesignFile } | null = null // built at edit time, so switching designs can't mix two up
+let applying = false // loading a file into the stores: those changes aren't edits
+type Save = { key: string; name: string; data: DesignFile }
+let pending: Save | null = null // built at edit time, so switching designs can't mix two up
 let designTimer: ReturnType<typeof setTimeout> | undefined
-const saveDesign = (p: { name: string; data: DesignFile } | null) => { if (p) sendIfOpen({ type: 'save_design', ...p }); pending = null }
+// The websocket server takes messages up to 16 MiB. Above ~8 MB (big pasted images), save without the images.
+const MAX_SAVE_CHARS = 8_000_000
+function saveDesign(p: Save | null) {
+  pending = null
+  if (!p) return
+  const open = socket?.readyState === WebSocket.OPEN && designLoaded === p.name
+  setUnsynced(p.key, !open) // not sent: the next load_design reply pushes this browser's copy instead
+  if (!open) return
+  let msg = JSON.stringify({ type: 'save_design', name: p.name, data: p.data })
+  if (msg.length > MAX_SAVE_CHARS && p.data.sketch) {
+    console.warn(`Sketch too large to save to disk (${(msg.length / 1e6).toFixed(1)} MB): saving it without its images`)
+    msg = JSON.stringify({ type: 'save_design', name: p.name, data: { ...p.data, sketch: { ...p.data.sketch, files: {} } } })
+  }
+  socket!.send(msg)
+}
 const loadDesign = () => { const name = designName(); if (name) sendIfOpen({ type: 'load_design', name }) }
 function queueDesignSave() {
-  const name = designName()
-  if (!name || designLoaded !== name) return
-  pending = { name, data: toDesignFile() }
+  const key = useDesign.getState().storageKey, name = designName(key)
+  if (applying || !key || !name) return
+  if (designLoaded !== name) { setUnsynced(key, true); return } // no backend, or its reply hasn't come: this copy wins later
+  pending = { key, name, data: toDesignFile() }
   clearTimeout(designTimer)
   designTimer = setTimeout(() => saveDesign(pending), 500)
 }
@@ -222,8 +244,10 @@ export function startLink() {
     // Already synced this lesson before the socket dropped (e.g. a backend reload): push what's here, offline edits included.
     if (notesLoaded && notesLoaded === notesKey(useLesson.getState())) saveNotes()
     else loadNotes()
-    if (designLoaded && designLoaded === designName()) saveDesign({ name: designLoaded, data: toDesignFile() })
-    else loadDesign()
+    // Always ask for the file: the reply keeps this browser's copy only if it has unsynced edits, so an idle
+    // tab with an old copy can't overwrite the file after a backend restart.
+    designLoaded = null
+    loadDesign()
   }
   ws.onmessage = (e) => {
     const { op, args } = JSON.parse(e.data)

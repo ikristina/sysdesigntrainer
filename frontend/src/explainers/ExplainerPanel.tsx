@@ -1,5 +1,5 @@
 // Left column in explainer mode: caption, Back/Next, and at the end "Open in sandbox" plus related lessons.
-import { loadLocal, SANDBOX_KEY, saveLocal, toDesign } from '../design'
+import { loadLocal, SANDBOX_KEY, saveLocal, setUnsynced, toDesign } from '../design'
 import { lessons } from '../lessons/content'
 import { go } from '../mode'
 import { useDesign } from '../store'
@@ -9,6 +9,7 @@ function openInSandbox() {
   const { nodes, edges } = useDesign.getState()
   if (loadLocal(SANDBOX_KEY)?.nodes.length && !confirm('Replace your sandbox design with this one?')) return
   saveLocal(SANDBOX_KEY, toDesign(nodes, edges))
+  setUnsynced(SANDBOX_KEY, true) // so the sandbox's file on disk (backend) takes this copy instead of replacing it
   go({ kind: 'sandbox' })
 }
 

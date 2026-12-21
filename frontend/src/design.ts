@@ -142,6 +142,15 @@ export const canLink = (edges: Edge[], c: Connection, movingId?: string) =>
 // Where the sandbox autosaves. Each lesson saves under its own key (see lessons/lessonStore.ts).
 export const SANDBOX_KEY = 'sysdesign.design'
 
+/** "This browser has edits to the design under `key` that its file on disk (backend) doesn't have yet."
+ *  Set by edits made while the file isn't synced (no backend, or before its load reply) and by writes from
+ *  outside the open design (an explainer's "Open in sandbox"). Then the browser's copy wins over the file. */
+const unsyncedKey = (key: string) => `${key}.unsynced`
+export function setUnsynced(key: string, on: boolean) {
+  try { if (on) localStorage.setItem(unsyncedKey(key), '1'); else localStorage.removeItem(unsyncedKey(key)) } catch { /* no storage */ }
+}
+export const isUnsynced = (key: string) => { try { return localStorage.getItem(unsyncedKey(key)) === '1' } catch { return false } }
+
 export function saveLocal(key: string, d: Design) {
   localStorage.setItem(key, JSON.stringify(d))
 }
