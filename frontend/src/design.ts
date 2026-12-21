@@ -4,6 +4,7 @@
 import type { Connection, Edge, Node } from '@xyflow/react'
 import { defaultParams, registry } from './blocks'
 import type { ParamValue } from './blocks/types'
+import { load, save } from './storage'
 
 type BlockData = { blockType: string; params: Record<string, ParamValue>; label?: string }
 // 'block' = normal box, 'container' = region/AZ that other nodes sit inside.
@@ -142,18 +143,15 @@ export const canLink = (edges: Edge[], c: Connection, movingId?: string) =>
 // Where the sandbox autosaves. Each lesson saves under its own key (see lessons/lessonStore.ts).
 export const SANDBOX_KEY = 'sysdesign.design'
 
-/** "This browser has edits to the design under `key` that its file on disk (backend) doesn't have yet."
- *  Set by edits made while the file isn't synced (no backend, or before its load reply) and by writes from
- *  outside the open design (an explainer's "Open in sandbox"). Then the browser's copy wins over the file. */
-const unsyncedKey = (key: string) => `${key}.unsynced`
-export function setUnsynced(key: string, on: boolean) {
-  try { if (on) localStorage.setItem(unsyncedKey(key), '1'); else localStorage.removeItem(unsyncedKey(key)) } catch { /* no storage */ }
-}
-export const isUnsynced = (key: string) => { try { return localStorage.getItem(unsyncedKey(key)) === '1' } catch { return false } }
+/** When this browser last really changed the design (or notes) saved under `key`, in ms since the epoch; 0 = never.
+ *  With the backend running, link.ts compares it with the file's modified time: the newer copy wins.
+ *  In localStorage, so every tab sees the latest edit. */
+const editedKey = (key: string) => `${key}.edited`
+export const markEdited = (key: string) => save(editedKey(key), Date.now())
+export const editedAt = (key: string) => load<number>(editedKey(key), 0)
 
-export function saveLocal(key: string, d: Design) {
-  localStorage.setItem(key, JSON.stringify(d))
-}
+// Never throws: a full localStorage (big sketches, imported libraries) must not stop other listeners, like the disk sync.
+export const saveLocal = (key: string, d: Design) => save(key, d)
 
 export function loadLocal(key: string): ReturnType<typeof fromDesign> | null {
   try {

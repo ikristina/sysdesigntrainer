@@ -168,7 +168,7 @@ def test_lesson_notes_round_trip_on_disk(client, tmp_path, monkeypatch):
     monkeypatch.setattr(solutions, "DIR", tmp_path)
     with client.websocket_connect("/ws") as ws:
         ws.send_json({"type": "load_notes", "lesson": "url-shortener", "variant": "read-heavy"})
-        assert ws.receive_json() == {"op": "notes", "args": {"lesson": "url-shortener", "variant": "read-heavy", "notes": None}}
+        assert ws.receive_json() == {"op": "notes", "args": {"lesson": "url-shortener", "variant": "read-heavy", "notes": None, "mtime": None}}
         sections = [{"key": "estimation", "title": "Estimation", "text": "100M URLs\n## not a section"},
                     {"key": "design", "title": "Design", "text": "  "},
                     {"key": "solution", "title": "Solution notes", "text": "cache + SQL"}]
@@ -202,10 +202,11 @@ def test_designs_round_trip_on_disk(client, tmp_path, monkeypatch):
             "sketch": {"elements": [{"id": "r", "type": "rectangle"}], "files": {}}}
     with client.websocket_connect("/ws") as ws:
         ws.send_json({"type": "load_design", "name": "sandbox"})
-        assert ws.receive_json() == {"op": "design", "args": {"name": "sandbox", "data": None}}
+        assert ws.receive_json() == {"op": "design", "args": {"name": "sandbox", "data": None, "mtime": None}}
         ws.send_json({"type": "save_design", "name": "chat.channels", "data": data})
         ws.send_json({"type": "load_design", "name": "chat.channels"})
-        assert ws.receive_json()["args"]["data"] == data
+        reply = ws.receive_json()["args"]
+        assert reply["data"] == data and reply["mtime"] > 1_700_000_000_000  # ms since the epoch
         ws.send_json({"type": "save_design", "name": "../../x", "data": data})  # ignored
     assert [p.name for p in tmp_path.iterdir()] == ["chat.channels.json"]
     for bad in ("../x", "a/b", "a..b", "", "A"):

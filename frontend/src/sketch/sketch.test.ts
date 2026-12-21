@@ -58,6 +58,7 @@ describe('sketch for Claude', () => {
       { id: 'a', type: 'arrow', x: 0, y: 0, points: [[0, 0], [51, 0]], from: 'r' },
     ])
     expect(sketchForClaude(null)).toEqual({ elements: [] })
+    expect(sketchForClaude({ elements: [null as unknown as Record<string, unknown>], files: {} })).toEqual({ elements: [] })
   })
 })
 
@@ -80,5 +81,16 @@ describe('design files', () => {
     expect(toDesignFile().sketch).toEqual(scene)
     expect(useSketch.getState().rev).toBe(rev)
     expect(() => loadDesignFile({ nodes: [] })).toThrow()
+  })
+
+  it('drops malformed elements and keeps local images a file was saved without', async () => {
+    const { cleanScene, loadDesignFile, useSketch } = await import('./sketchStore')
+    expect(cleanScene({ elements: [null, 3, { id: 'x' }, { id: 'r', type: 'rectangle' }], files: {} })!.elements).toEqual([{ id: 'r', type: 'rectangle' }])
+    expect(cleanScene({ elements: 'no' })).toBeNull()
+    const img = { id: 'i', type: 'image', fileId: 'f1' }, file = { id: 'f1', dataURL: 'data:' }
+    const empty = { version: 1, nodes: [], edges: [] }
+    loadDesignFile({ ...empty, sketch: { elements: [img], files: { f1: file } } })
+    loadDesignFile({ ...empty, sketch: { elements: [img, null], files: {} } }) // saved over the size cap: no images
+    expect(useSketch.getState().scene).toEqual({ elements: [img], files: { f1: file } })
   })
 })

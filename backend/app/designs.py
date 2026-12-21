@@ -27,6 +27,12 @@ def load(name: str) -> dict | None:
         return None
 
 
+def mtime(name: str) -> int | None:
+    """When the file last changed, in ms since the epoch (the browser compares it with its last edit)."""
+    p = path(name)
+    return p.stat().st_mtime_ns // 1_000_000 if p.exists() else None
+
+
 def save(name: str, data: dict) -> None:
     if not isinstance(data, dict):
         raise ValueError("design must be an object")

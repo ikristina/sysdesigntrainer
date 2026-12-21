@@ -32,6 +32,12 @@ def load(lesson_id: str, variant: str = "") -> dict[str, str] | None:
     return {k: v.strip("\n") for k, v in zip(parts[1::2], parts[2::2])}
 
 
+def mtime(lesson_id: str, variant: str) -> int | None:
+    """When the notes file last changed, in ms since the epoch (the browser compares it with its last edit)."""
+    p = path(lesson_id, variant)
+    return p.stat().st_mtime_ns // 1_000_000 if p.exists() else None
+
+
 def save(lesson_id: str, variant: str, title: str, sections: list[dict]) -> None:
     """sections: [{key, title, text}] in display order. Empty notes are left out."""
     out = [f"# {title.strip() or lesson_id}\n"]

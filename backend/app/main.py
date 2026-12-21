@@ -1,5 +1,6 @@
 # Backend entry point: /ws (the browser mirrors its state here) and /mcp (tools for Claude Code).
 # See docs/SPEC.md "Architecture" and app/tools.py.
+import logging
 from contextlib import asynccontextmanager
 from urllib.parse import urlsplit
 
@@ -50,18 +51,21 @@ async def ws(websocket: WebSocket) -> None:
                         solutions.save(lesson, variant, str(msg.get("title", "")), list(msg.get("sections", [])))
                     else:
                         notes = solutions.load(lesson, variant)
-                        await websocket.send_json({"op": "notes", "args": {"lesson": lesson, "variant": variant, "notes": notes}})
-                except (ValueError, OSError):
-                    pass  # bad id or disk trouble: the browser keeps its localStorage copy
+                        await websocket.send_json({"op": "notes", "args": {
+                            "lesson": lesson, "variant": variant, "notes": notes, "mtime": solutions.mtime(lesson, variant)}})
+                except (ValueError, OSError) as e:
+                    # bad id or disk trouble: the browser keeps its localStorage copy and asks again on reconnect
+                    logging.warning("%s %s/%s failed: %s", kind, msg.get("lesson"), msg.get("variant"), e)
             elif kind in ("load_design", "save_design"):
                 try:
                     name = str(msg.get("name", ""))
                     if kind == "save_design":
                         designs.save(name, msg.get("data"))
                     else:
-                        await websocket.send_json({"op": "design", "args": {"name": name, "data": designs.load(name)}})
-                except (ValueError, OSError):
-                    pass  # same: localStorage still has it
+                        await websocket.send_json({"op": "design", "args": {
+                            "name": name, "data": designs.load(name), "mtime": designs.mtime(name)}})
+                except (ValueError, OSError) as e:
+                    logging.warning("%s %s failed: %s", kind, msg.get("name"), e)  # same: localStorage still has it
     except WebSocketDisconnect:
         pass
     finally:

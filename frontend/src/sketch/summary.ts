@@ -9,7 +9,7 @@ const round = (v: unknown): unknown => (typeof v === 'number' ? Math.round(v) : 
 
 export function sketchForClaude(scene: Scene | null) {
   if (!scene) return { elements: [] }
-  const all = scene.elements as El[]
+  const all = (scene.elements as El[]).filter((e) => !!e && typeof e === 'object')
   const bound = new Map(all.filter((e) => e.type === 'text' && e.containerId).map((e) => [e.containerId as string, e.text]))
   const elements = all.filter((e) => !(e.type === 'text' && e.containerId)).map((e) => {
     const out: El = {}
