@@ -83,12 +83,13 @@ const commands: Record<string, (a: Args) => void> = {
     designLoaded = name
     if (!loaded) saveDesign({ key, name, data: toDesignFile() })
   },
-  // Reply to load_notes: the variant's file. The file wins; with no file yet, this browser's notes become it.
+  // Reply to load_notes: the variant's file. The file wins, unless this browser has notes the file doesn't
+  // (written with no backend, or before this reply), as with designs. With no file yet, this browser's notes become it.
   notes: (a) => {
     const key = notesKey(useLesson.getState())
     if (!key || key !== `${a.lesson}/${a.variant}`) return
     notesLoaded = key
-    if (a.notes) setNotes(a.notes as Record<string, string>)
+    if (a.notes && !isUnsynced(notesFlag(key))) setNotes(a.notes as Record<string, string>)
     else saveNotes()
   },
 }
@@ -100,21 +101,27 @@ type LessonState = ReturnType<typeof useLesson.getState>
 const notesKey = (s: LessonState) => (s.lesson ? `${s.lesson.id}/${s.progress.variantId}` : null)
 let notesLoaded: string | null = null // lesson/variant whose file we've read; never save before that, or a stale browser overwrites it
 let saveTimer: ReturnType<typeof setTimeout> | undefined
+let notesEdited = false // an edit is waiting for saveTimer: flush it when leaving the variant
+const notesFlag = (key: string) => `sysdesign.notes.${key}` // + ".unsynced" (design.ts setUnsynced)
 const sendIfOpen = (msg: object) => { if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(msg)) }
 const loadNotes = () => { const { lesson: l, progress: p } = useLesson.getState(); if (l) sendIfOpen({ type: 'load_notes', lesson: l.id, variant: p.variantId }) }
 function saveNotes(s: LessonState = useLesson.getState()) {
-  const { lesson: l, progress: p } = s
-  if (!l || notesLoaded !== notesKey(s)) return
+  const { lesson: l, progress: p } = s, key = notesKey(s)
+  notesEdited = false
+  if (!l || !key) return
+  const open = socket?.readyState === WebSocket.OPEN && notesLoaded === key
+  setUnsynced(notesFlag(key), !open) // not sent: the next load_notes reply pushes these instead of loading the file
+  if (!open) return
   const sections = [...l.steps.map((key) => ({ key, title: STEP_GUIDE[key].title, text: p.notes[key] ?? '' })),
     { key: 'solution', title: 'Solution notes', text: p.notes.solution ?? '' }]
-  sendIfOpen({ type: 'save_notes', lesson: l.id, variant: p.variantId, title: `${l.title} (${p.variantId})`, sections })
+  socket!.send(JSON.stringify({ type: 'save_notes', lesson: l.id, variant: p.variantId, title: `${l.title} (${p.variantId})`, sections }))
 }
 useLesson.subscribe((s, prev) => {
   if (notesKey(s) !== notesKey(prev)) {
     clearTimeout(saveTimer)
-    saveNotes(prev) // flush the variant or lesson we're leaving (a no-op unless its file was loaded)
+    if (notesEdited) saveNotes(prev) // flush an edit to the variant or lesson we're leaving
     notesLoaded = null; loadNotes()
-  } else if (s.progress.notes !== prev.progress.notes) { clearTimeout(saveTimer); saveTimer = setTimeout(saveNotes, 500) }
+  } else if (s.progress.notes !== prev.progress.notes) { notesEdited = true; clearTimeout(saveTimer); saveTimer = setTimeout(saveNotes, 500) }
 })
 
 // --- Designs on disk ---
@@ -242,10 +249,10 @@ export function startLink() {
     send()
     timer = setInterval(send, SEND_EVERY_MS)
     // Already synced this lesson before the socket dropped (e.g. a backend reload): push what's here, offline edits included.
-    if (notesLoaded && notesLoaded === notesKey(useLesson.getState())) saveNotes()
-    else loadNotes()
-    // Always ask for the file: the reply keeps this browser's copy only if it has unsynced edits, so an idle
-    // tab with an old copy can't overwrite the file after a backend restart.
+    // Notes and designs: always ask for the file. The reply keeps this browser's copy only if it has unsynced edits,
+    // so an idle tab with an old copy can't overwrite the file after a backend restart.
+    notesLoaded = null
+    loadNotes()
     designLoaded = null
     loadDesign()
   }
