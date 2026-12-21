@@ -7,7 +7,6 @@ import { AlertLights } from './canvas/AlertLights'
 import { Canvas } from './canvas/Canvas'
 import { useCompare } from './compare/compareStore'
 import { CompareBar, ComparePanel, CompareTable, CompareView } from './compare/CompareView'
-import { toDesign } from './design'
 import { ExplainerPanel } from './explainers/ExplainerPanel'
 import { usePlayer } from './explainers/player'
 import { explainers, TIER_LABELS, tiers } from './lessons/content'
@@ -25,13 +24,11 @@ import { Splitter } from './panels/Splitter'
 import { TerminalPanel } from './panels/TerminalPanel'
 import { TrafficBar } from './panels/TrafficBar'
 import { ttydUp } from './link'
-import { setView, useSketch } from './sketch/sketchStore'
-import { useDesign } from './store'
+import { loadDesignFile, setView, toDesignFile, useSketch } from './sketch/sketchStore'
 
 const SketchView = lazy(() => import('./sketch/SketchView')) // Excalidraw is large: load it on first use
 
 export default function App() {
-  const loadDesign = useDesign((s) => s.loadDesign)
   const { fitView } = useReactFlow()
   const fileInput = useRef<HTMLInputElement>(null)
   const [error, setError] = useState<string | null>(null)
@@ -54,10 +51,9 @@ export default function App() {
   // The terminal opens after the first fit (once ttyd answers) and covers the bottom: refit to the space left.
   useEffect(() => { if (terminal) fitView({ padding: '10%', duration: 300 }) }, [terminal, fitView])
 
-  // Download the current design as a .json file.
+  // Download the current design, with its sketch, as a .json file.
   const exportFile = () => {
-    const { nodes, edges } = useDesign.getState()
-    const blob = new Blob([JSON.stringify(toDesign(nodes, edges), null, 2)], { type: 'application/json' })
+    const blob = new Blob([JSON.stringify(toDesignFile(), null, 2)], { type: 'application/json' })
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
     a.download = 'design.json'
@@ -69,7 +65,7 @@ export default function App() {
   const importFile = async (file: File | undefined) => {
     if (!file) return
     try {
-      loadDesign(JSON.parse(await file.text()))
+      loadDesignFile(JSON.parse(await file.text()))
       requestAnimationFrame(() => fitView()) // after React Flow has drawn the new nodes
       setError(null)
     } catch (e) {

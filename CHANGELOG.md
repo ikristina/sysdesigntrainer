@@ -4,6 +4,8 @@ What's new in System Design Trainer, newest first. Full detail: `git log`.
 
 ## 2026-12-21
 
+- **Designs are saved to disk, not just the browser.** With the backend running, the sandbox and every lesson variant are kept in `solutions/designs/<name>.json` (diagram and sketch together), so any browser on your machine opens the same designs and clearing site data loses nothing. Without the backend it works as before, from the browser's storage. To use them on another machine, sync the `solutions/` folder (a private git repo, Dropbox, iCloud).
+- **Export / Import JSON include the sketch.** Older files without one still import, and keep the sketch you have.
 - **Sketch mode.** A **Simulate | Sketch** toggle over the canvas swaps the simulator for a free-form Excalidraw whiteboard. Its library has every block, in the same pastel colors, and the products (Redis, Kafka, Postgres...) with their logos. Blocks keep their sim shapes: databases are cylinders, blob storage a bucket, queues and streams pipes, the CDN a cloud. A brand pack adds ~60 more tools (NGINX, Kubernetes, ClickHouse, Grafana, Google Cloud...). Libraries you import, such as a community AWS icon set from libraries.excalidraw.com dropped onto the canvas, stay for every sketch. The sandbox and each lesson variant keep their own sketch next to their diagram. Ask Claude to critique your sketch: it can read it the same way it reads the diagram.
 
 ## 2026-12-06

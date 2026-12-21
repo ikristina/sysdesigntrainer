@@ -5,7 +5,7 @@ from urllib.parse import urlsplit
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 
-from . import solutions
+from . import designs, solutions
 from .tools import link, mcp
 
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "[::1]", "::1"}
@@ -53,6 +53,15 @@ async def ws(websocket: WebSocket) -> None:
                         await websocket.send_json({"op": "notes", "args": {"lesson": lesson, "variant": variant, "notes": notes}})
                 except (ValueError, OSError):
                     pass  # bad id or disk trouble: the browser keeps its localStorage copy
+            elif kind in ("load_design", "save_design"):
+                try:
+                    name = str(msg.get("name", ""))
+                    if kind == "save_design":
+                        designs.save(name, msg.get("data"))
+                    else:
+                        await websocket.send_json({"op": "design", "args": {"name": name, "data": designs.load(name)}})
+                except (ValueError, OSError):
+                    pass  # same: localStorage still has it
     except WebSocketDisconnect:
         pass
     finally:

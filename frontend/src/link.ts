@@ -2,11 +2,12 @@
 // Opens a WebSocket to the backend (ws://<host>:8000/ws), sends a state snapshot every second, and
 // applies the commands the backend sends back (set_traffic, kill_node, ...) to the sandbox stores.
 // No backend running = the socket fails and retries quietly; the sandbox works the same.
-// Lesson notes also sync to solutions/<lesson>.md through the backend (load on open, save on edit).
+// Lesson notes also sync to solutions/<lesson>.md through the backend (load on open, save on edit), and so do
+// designs with their sketch, to solutions/designs/<name>.json: any browser on this machine opens the same ones.
 import { create } from 'zustand'
 import { play, scenarioOf, selectScenario, showHint as showCompareHint, sides, useCompare } from './compare/compareStore'
 import { summarize } from './compare/run'
-import { toDesign } from './design'
+import { SANDBOX_KEY, toDesign } from './design'
 import { healthOf } from './display'
 import { usePlayer } from './explainers/player'
 import { checks, STEP_GUIDE } from './lessons/content'
@@ -14,7 +15,7 @@ import { active, goStep, HOLD_S, setCustom, setNotes, setVariant, showHint, useL
 import { useMode } from './mode'
 import { misses, useQuiz } from './quiz/quiz'
 import { isDown, useSim } from './simStore'
-import { useSketch } from './sketch/sketchStore'
+import { type DesignFile, loadDesignFile, toDesignFile, useSketch } from './sketch/sketchStore'
 import { sketchForClaude } from './sketch/summary'
 import { useDesign } from './store'
 
@@ -69,6 +70,14 @@ const commands: Record<string, (a: Args) => void> = {
   give_hint: (a) => (useMode.getState().mode.kind === 'compare' ? showCompareHint : showHint)(a.level as number),
   // Compare tools.
   run_scenario: (a) => { selectScenario(a.id as string); play() },
+  // Reply to load_design: the open design's file. The file wins; with no file yet, this browser's design becomes it.
+  design: (a) => {
+    const name = designName()
+    if (!name || a.name !== name) return
+    if (a.data) { try { loadDesignFile(a.data) } catch { /* not a valid design: keep this browser's, and overwrite the file */ } }
+    designLoaded = name // after loading, so that load doesn't queue a save of itself
+    if (!a.data) saveDesign({ name, data: toDesignFile() })
+  },
   // Reply to load_notes: the variant's file. The file wins; with no file yet, this browser's notes become it.
   notes: (a) => {
     const key = notesKey(useLesson.getState())
@@ -102,6 +111,31 @@ useLesson.subscribe((s, prev) => {
     notesLoaded = null; loadNotes()
   } else if (s.progress.notes !== prev.progress.notes) { clearTimeout(saveTimer); saveTimer = setTimeout(saveNotes, 500) }
 })
+
+// --- Designs on disk ---
+// "sandbox", or "<lesson>.<variant>" for a lesson variant's design (lessonStore's key). Explainers aren't saved.
+const designName = (key = useDesign.getState().storageKey) =>
+  key === SANDBOX_KEY ? 'sandbox' : key?.startsWith('sysdesign.lesson.') ? key.slice('sysdesign.lesson.'.length) : null
+let designLoaded: string | null = null // design whose file we've read; as with notes, never save before that
+let pending: { name: string; data: DesignFile } | null = null // built at edit time, so switching designs can't mix two up
+let designTimer: ReturnType<typeof setTimeout> | undefined
+const saveDesign = (p: { name: string; data: DesignFile } | null) => { if (p) sendIfOpen({ type: 'save_design', ...p }); pending = null }
+const loadDesign = () => { const name = designName(); if (name) sendIfOpen({ type: 'load_design', name }) }
+function queueDesignSave() {
+  const name = designName()
+  if (!name || designLoaded !== name) return
+  pending = { name, data: toDesignFile() }
+  clearTimeout(designTimer)
+  designTimer = setTimeout(() => saveDesign(pending), 500)
+}
+useDesign.subscribe((s, prev) => {
+  if (s.storageKey !== prev.storageKey) {
+    clearTimeout(designTimer)
+    saveDesign(pending) // flush the design we're leaving
+    designLoaded = null; loadDesign()
+  } else if (s.nodes !== prev.nodes || s.edges !== prev.edges) queueDesignSave()
+})
+useSketch.subscribe((s, prev) => { if (s.scene !== prev.scene && s.key === prev.key) queueDesignSave() })
 
 // The compare view, as get_compare returns it. Rows say which side is better per metric.
 function compareState() {
@@ -188,6 +222,8 @@ export function startLink() {
     // Already synced this lesson before the socket dropped (e.g. a backend reload): push what's here, offline edits included.
     if (notesLoaded && notesLoaded === notesKey(useLesson.getState())) saveNotes()
     else loadNotes()
+    if (designLoaded && designLoaded === designName()) saveDesign({ name: designLoaded, data: toDesignFile() })
+    else loadDesign()
   }
   ws.onmessage = (e) => {
     const { op, args } = JSON.parse(e.data)

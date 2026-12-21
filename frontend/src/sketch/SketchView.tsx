@@ -23,9 +23,9 @@ function library(): LibraryItems {
 }
 
 export default function SketchView() {
-  const key = useSketch((s) => s.key)
+  const key = useSketch((s) => s.key), rev = useSketch((s) => s.rev)
   const theme = useTheme((s) => s.theme)
-  return <div className="sketch"><Editor key={key ?? ''} theme={theme} /></div>
+  return <div className="sketch"><Editor key={`${key}:${rev}`} theme={theme} /></div>
 }
 
 function Editor({ theme }: { theme: 'light' | 'dark' }) {

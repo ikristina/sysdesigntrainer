@@ -193,3 +193,21 @@ def test_old_per_lesson_notes_move_to_the_first_variant_opened(tmp_path, monkeyp
     assert solutions.load("mcp-lambda", "runaway-agent") == {"twist": "back off"}
     assert [p.name for p in tmp_path.iterdir()] == ["mcp-lambda.runaway-agent.md"]
     assert solutions.load("mcp-lambda", "slow-endpoint") is None
+
+
+def test_designs_round_trip_on_disk(client, tmp_path, monkeypatch):
+    from app import designs
+    monkeypatch.setattr(designs, "DIR", tmp_path)
+    data = {"version": 1, "nodes": [{"id": "svc", "type": "service", "position": {"x": 0, "y": 0}, "params": {}}], "edges": [],
+            "sketch": {"elements": [{"id": "r", "type": "rectangle"}], "files": {}}}
+    with client.websocket_connect("/ws") as ws:
+        ws.send_json({"type": "load_design", "name": "sandbox"})
+        assert ws.receive_json() == {"op": "design", "args": {"name": "sandbox", "data": None}}
+        ws.send_json({"type": "save_design", "name": "chat.channels", "data": data})
+        ws.send_json({"type": "load_design", "name": "chat.channels"})
+        assert ws.receive_json()["args"]["data"] == data
+        ws.send_json({"type": "save_design", "name": "../../x", "data": data})  # ignored
+    assert [p.name for p in tmp_path.iterdir()] == ["chat.channels.json"]
+    for bad in ("../x", "a/b", "a..b", "", "A"):
+        with pytest.raises(ValueError):
+            designs.path(bad)

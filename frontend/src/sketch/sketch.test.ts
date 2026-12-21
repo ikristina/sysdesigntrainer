@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { registry } from '../blocks'
 import { libraryEntries, lightTokens, logoFiles } from './library'
 import { brands } from './brands'
@@ -64,5 +64,21 @@ describe('sketch for Claude', () => {
 describe('brand pack', () => {
   it('every brand found its Simple Icons file', () => {
     for (const x of brands) expect(x.path, x.slug).toMatch(/^[Mm]/)
+  })
+})
+
+describe('design files', () => {
+  it('export carries the sketch; importing an old file keeps the current sketch', async () => {
+    const mem = new Map<string, string>() // tests run in Node: no localStorage
+    vi.stubGlobal('localStorage', { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => mem.set(k, v) })
+    const { loadDesignFile, toDesignFile, useSketch } = await import('./sketchStore')
+    const scene = { elements: [{ id: 'r', type: 'rectangle' }], files: {} }
+    loadDesignFile({ version: 1, nodes: [{ id: 's', type: 'service', position: { x: 0, y: 0 }, params: {} }], edges: [], sketch: scene })
+    expect(toDesignFile()).toMatchObject({ version: 1, nodes: [{ id: 's' }], sketch: scene })
+    const rev = useSketch.getState().rev
+    loadDesignFile({ version: 1, nodes: [], edges: [] })
+    expect(toDesignFile().sketch).toEqual(scene)
+    expect(useSketch.getState().rev).toBe(rev)
+    expect(() => loadDesignFile({ nodes: [] })).toThrow()
   })
 })
