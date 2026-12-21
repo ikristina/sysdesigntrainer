@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { registry } from '../blocks'
 import { libraryEntries, lightTokens, logoFiles } from './library'
+import { brands } from './brands'
 import { sketchForClaude } from './summary'
 
 describe('sketch library', () => {
@@ -8,7 +9,7 @@ describe('sketch library', () => {
     const items = libraryEntries()
     expect(items.map((i) => i.id)).toContain('lib-redis')
     expect(items.map((i) => i.id)).not.toContain('lib-note')
-    for (const i of items) for (const e of i.elements) expect(e.customData).toEqual({ blockType: i.id.slice(4) })
+    for (const i of items.filter((x) => !x.id.startsWith('lib-brand-'))) for (const e of i.elements) expect(e.customData).toEqual({ blockType: i.id.slice(4) })
     expect(items.find((i) => i.id === 'lib-cache')!.elements[0].backgroundColor).toBe(lightTokens['--fill-cache'])
     expect(lightTokens['--ink']).toMatch(/^#/)
   })
@@ -19,6 +20,29 @@ describe('sketch library', () => {
     const img = kafka.elements.find((e) => e.type === 'image')!
     expect(files.has(img.fileId as string)).toBe(true)
     expect(registry.kafka.product?.logo).toBeDefined()
+  })
+})
+
+describe('sketch shapes', () => {
+  it('draws databases as a closed, filled cylinder with a rim, like the sim', () => {
+    const [body, rim] = libraryEntries().find((i) => i.id === 'lib-postgres')!.elements
+    expect(body.type).toBe('line')
+    const pts = body.points as number[][]
+    expect(pts[0]).toEqual(pts[pts.length - 1]) // closed, so Excalidraw fills it
+    expect(body.backgroundColor).toBe(lightTokens['--fill-sql'])
+    expect(rim.type).toBe('ellipse')
+  })
+
+  it('brand items are drawn as the block they stand for, or a plain box', () => {
+    const items = libraryEntries(), files = new Set(logoFiles().map((f) => f.id))
+    const ch = items.find((i) => i.id === 'lib-brand-clickhouse')!
+    for (const e of ch.elements) expect(e.customData).toEqual({ blockType: 'sql_db', brand: 'clickhouse' })
+    expect(ch.elements[0].type).toBe('line')
+    const graf = items.find((i) => i.id === 'lib-brand-grafana')!
+    expect(graf.elements[0]).toMatchObject({ type: 'rectangle', customData: { brand: 'grafana' } })
+    for (const i of items) for (const e of i.elements) if (e.type === 'image') expect(files.has(e.fileId as string), i.id).toBe(true)
+    for (const i of items) for (const e of i.elements) if (e.customData && 'blockType' in (e.customData as object))
+      expect(registry[(e.customData as { blockType: string }).blockType], i.id).toBeDefined()
   })
 })
 
@@ -34,5 +58,11 @@ describe('sketch for Claude', () => {
       { id: 'a', type: 'arrow', x: 0, y: 0, points: [[0, 0], [51, 0]], from: 'r' },
     ])
     expect(sketchForClaude(null)).toEqual({ elements: [] })
+  })
+})
+
+describe('brand pack', () => {
+  it('every brand found its Simple Icons file', () => {
+    for (const x of brands) expect(x.path, x.slug).toMatch(/^[Mm]/)
   })
 })
