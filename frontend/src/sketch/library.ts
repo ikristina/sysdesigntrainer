@@ -42,7 +42,7 @@ function drawn(id: string, label: string, def: BlockDef | null, logo: Logo | nul
   ] }
 }
 
-function blockEntry(b: BlockDef): LibraryEntry {
+export function blockEntry(b: BlockDef): LibraryEntry {
   if (b.category === 'grouping') { // region / AZ: a big dashed frame, its name at the top
     return { id: `lib-${b.type}`, name: b.label, elements: [{
       type: 'rectangle', x: 0, y: 0, width: 360, height: 220, strokeColor: tok('--ink-faint'), strokeStyle: 'dashed',

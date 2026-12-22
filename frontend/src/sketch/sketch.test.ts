@@ -3,6 +3,7 @@ import { registry } from '../blocks'
 import { libraryEntries, lightTokens, logoFiles } from './library'
 import { brands } from './brands'
 import { sketchForClaude } from './summary'
+import { diagramToSketch } from './fromDiagram'
 
 describe('sketch library', () => {
   it('has a shape per block, tagged with its block type, in the light category fills', () => {
@@ -92,5 +93,29 @@ describe('design files', () => {
     loadDesignFile({ ...empty, sketch: { elements: [img], files: { f1: file } } })
     loadDesignFile({ ...empty, sketch: { elements: [img, null], files: {} } }) // saved over the size cap: no images
     expect(useSketch.getState().scene).toEqual({ elements: [img], files: { f1: file } })
+  })
+})
+
+describe('copy diagram to sketch', () => {
+  const design = { version: 1 as const, nodes: [
+    { id: 'r', type: 'region', position: { x: 100, y: 50 }, size: { w: 500, h: 300 }, params: {} },
+    { id: 'api', type: 'service', position: { x: 20, y: 40 }, parentId: 'r', params: {}, label: 'checkout' },
+    { id: 'db', type: 'postgres', position: { x: 300, y: 200 }, params: {} },
+    { id: 'n', type: 'note', position: { x: 0, y: 0 }, params: {}, label: 'hot path' },
+  ], edges: [{ id: 'api-db', source: 'api', target: 'db', label: 'writes' }] }
+
+  it('draws each block with its library shape at its absolute position, and edges as bound arrows', () => {
+    const els = diagramToSketch(design, 't', { x: 10, y: 0 })
+    const ids = els.map((e) => e.id)
+    expect(new Set(ids).size).toBe(ids.length)
+    expect(els.find((e) => e.id === 't-r')).toMatchObject({ x: 110, y: 50, width: 500, height: 300, strokeStyle: 'dashed' })
+    // The service sits inside the region: 10 + 100 + 20, 0 + 50 + 40. Its name keeps the user's tag under it.
+    expect(els.find((e) => e.id === 't-api')).toMatchObject({ type: 'rectangle', x: 130, y: 90 })
+    expect(els.find((e) => (e.label as { text?: string })?.text === `${registry.service.label}\ncheckout`)).toBeDefined()
+    const db = els.filter((e) => (e.customData as { nodeId?: string })?.nodeId === 'db')
+    expect(db[0]).toMatchObject({ type: 'line', backgroundColor: lightTokens['--fill-sql'] })
+    expect(new Set(db.map((e) => (e.groupIds as string[])[0])).size).toBe(1)
+    expect(els.find((e) => e.type === 'arrow')).toMatchObject({ start: { id: 't-api' }, end: { id: 't-db' }, label: { text: 'writes' } })
+    expect(els.find((e) => e.type === 'text')).toMatchObject({ text: 'hot path' })
   })
 })

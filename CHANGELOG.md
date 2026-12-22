@@ -2,6 +2,10 @@
 
 What's new in System Design Trainer, newest first. Full detail: `git log`.
 
+## 2026-12-22
+
+- **Copy diagram to sketch.** In Sketch mode, the **Copy diagram** button (top right) draws your Simulate diagram into the sketch: each block in its library shape at the same spot, regions as dashed frames, text notes as text, and every edge as an arrow attached to both blocks, so it follows when you move them. It adds to what you've drawn (placed to the right of it) and Ctrl/Cmd+Z undoes it.
+
 ## 2026-12-21
 
 - **Designs are saved to disk, not just the browser.** With the backend running, the sandbox and every lesson variant are kept in `solutions/designs/<name>.json` (diagram and sketch together), so any browser on your machine opens the same designs and clearing site data loses nothing. Without the backend it works as before, from the browser's storage. To use them on another machine, sync the `solutions/` folder (a private git repo, Dropbox, iCloud).
