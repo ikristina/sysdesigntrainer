@@ -32,9 +32,11 @@ function copyDiagram(api: ExcalidrawImperativeAPI) {
   const raw = diagramToSketch(design, tag)
   if (!raw.length) return
   const existing = api.getSceneElements()
-  const offset = existing.length ? {
-    x: Math.max(...existing.map((e) => e.x + e.width)) + 120 - Math.min(...raw.map((e) => e.x)),
-    y: Math.min(...existing.map((e) => e.y)) - Math.min(...raw.map((e) => e.y)),
+  // Bounds of what's drawn, skipping broken elements (non-finite or absurd coordinates) so they can't fling the copy away.
+  const ok = existing.filter((e) => [e.x, e.y, e.width].every((v) => Number.isFinite(v) && Math.abs(v) < 1e6))
+  const offset = ok.length ? {
+    x: Math.max(...ok.map((e) => e.x + e.width)) + 120 - Math.min(...raw.map((e) => e.x)),
+    y: Math.min(...ok.map((e) => e.y)) - Math.min(...raw.map((e) => e.y)),
   } : { x: 0, y: 0 }
   const added = convertToExcalidrawElements(diagramToSketch(design, tag, offset) as ExcalidrawElementSkeleton[], { regenerateIds: false })
   api.updateScene({ elements: [...existing, ...added], captureUpdate: CaptureUpdateAction.IMMEDIATELY })

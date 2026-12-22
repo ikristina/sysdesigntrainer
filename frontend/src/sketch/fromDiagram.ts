@@ -2,7 +2,7 @@
 // Blocks become their library item, regions/AZs dashed frames, notes text, edges arrows bound to both ends
 // (so they follow when a shape is moved). Plain skeletons, like library.ts; SketchView converts and adds them.
 import { registry } from '../blocks'
-import type { Design, SavedNode } from '../design'
+import type { Design, SavedNode, Side } from '../design'
 import { blockEntry, lightTokens } from './library'
 import { H, type Skeleton, W } from './shapes'
 
@@ -26,7 +26,8 @@ export function diagramToSketch(design: Design, tag: string, offset = { x: 0, y:
     if (def.category === 'grouping') { // the library's frame, sized like the region on the canvas
       const [frame] = entry.elements
       out.push({ ...frame, id: hit(n.id), x: at.x, y: at.y, width: n.size?.w ?? frame.width, height: n.size?.h ?? frame.height,
-        customData: { ...(frame.customData as object), ...nodeTag } })
+        customData: { ...(frame.customData as object), ...nodeTag },
+        label: { ...(frame.label as object), text: `${def.label.toLowerCase()} · ${String(n.params.name)}` } }) // as the canvas titles it
       continue
     }
     const group = `${tag}-g-${n.id}`
@@ -40,12 +41,16 @@ export function diagramToSketch(design: Design, tag: string, offset = { x: 0, y:
     out.push({ type: 'rectangle', id: hit(n.id), x: at.x, y: at.y, width: W, height: H, strokeColor: 'transparent',
       backgroundColor: 'transparent', groupIds: [group], customData: { blockType: n.type, ...nodeTag } })
   }
+  // Arrows leave and enter by the sides the diagram uses (default right out, left in), so they meet the blocks
+  // where the sim draws them, not all at one point.
+  const side = (at: { x: number; y: number }, s: Side) =>
+    ({ t: [at.x + W / 2, at.y], r: [at.x + W, at.y + H / 2], b: [at.x + W / 2, at.y + H], l: [at.x, at.y + H / 2] })[s]
   const drawn = new Set(out.map((e) => e.id))
   for (const e of design.edges) {
     const s = byId.get(e.source)!, t = byId.get(e.target)!
     if (!drawn.has(hit(s.id)) || !drawn.has(hit(t.id))) continue // an edge to an empty note
-    const a = abs(s), b = abs(t)
-    out.push({ type: 'arrow', id: `${tag}-e-${e.id}`, x: a.x + W, y: a.y + H / 2, points: [[0, 0], [b.x - a.x - W, b.y - a.y]],
+    const [x0, y0] = side(abs(s), e.sourceHandle ?? 'r'), [x1, y1] = side(abs(t), e.targetHandle ?? 'l')
+    out.push({ type: 'arrow', id: `${tag}-e-${e.id}`, x: x0, y: y0, points: [[0, 0], [x1 - x0, y1 - y0]],
       strokeColor: lightTokens['--ink'], strokeWidth: 1.5, roughness: 1, start: { id: hit(s.id) }, end: { id: hit(t.id) },
       ...(e.label && { label: { text: e.label, fontSize: 14 } }) })
   }
