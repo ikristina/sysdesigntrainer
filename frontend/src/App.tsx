@@ -2,12 +2,11 @@
 // The left column depends on the mode: palette (sandbox), lesson panel + palette, or explainer player.
 // Rendered inside <ReactFlowProvider> (see main.tsx) so it can use React Flow hooks like fitView.
 import { useReactFlow } from '@xyflow/react'
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { AlertLights } from './canvas/AlertLights'
 import { Canvas } from './canvas/Canvas'
 import { useCompare } from './compare/compareStore'
 import { CompareBar, ComparePanel, CompareTable, CompareView } from './compare/CompareView'
-import { toDesign } from './design'
 import { ExplainerPanel } from './explainers/ExplainerPanel'
 import { usePlayer } from './explainers/player'
 import { explainers, TIER_LABELS, tiers } from './lessons/content'
@@ -25,11 +24,11 @@ import { Splitter } from './panels/Splitter'
 import { TerminalPanel } from './panels/TerminalPanel'
 import { TrafficBar } from './panels/TrafficBar'
 import { ttydUp } from './link'
-import { useDesign } from './store'
+import { loadDesignFile, setView, toDesignFile, useSketch } from './sketch/sketchStore'
 
+const SketchView = lazy(() => import('./sketch/SketchView')) // Excalidraw is large: load it on first use
 
 export default function App() {
-  const loadDesign = useDesign((s) => s.loadDesign)
   const { fitView } = useReactFlow()
   const fileInput = useRef<HTMLInputElement>(null)
   const [error, setError] = useState<string | null>(null)
@@ -45,15 +44,16 @@ export default function App() {
   const explainer = mode.kind === 'explainer'
   const compare = mode.kind === 'compare'
   const step = usePlayer((s) => s.index)
+  const { view, key: sketchKey } = useSketch()
+  const sketch = view === 'sketch' && !explainer && !compare
   // New mode or explainer step = new graph: frame it. React Flow queues fitView until the nodes are measured.
-  useEffect(() => { fitView({ padding: '10%', duration: 300 }) }, [mode, step, fitView])
+  useEffect(() => { fitView({ padding: '10%', duration: 300 }) }, [mode, step, sketch, fitView])
   // The terminal opens after the first fit (once ttyd answers) and covers the bottom: refit to the space left.
   useEffect(() => { if (terminal) fitView({ padding: '10%', duration: 300 }) }, [terminal, fitView])
 
-  // Download the current design as a .json file.
+  // Download the current design, with its sketch, as a .json file.
   const exportFile = () => {
-    const { nodes, edges } = useDesign.getState()
-    const blob = new Blob([JSON.stringify(toDesign(nodes, edges), null, 2)], { type: 'application/json' })
+    const blob = new Blob([JSON.stringify(toDesignFile(), null, 2)], { type: 'application/json' })
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
     a.download = 'design.json'
@@ -65,7 +65,7 @@ export default function App() {
   const importFile = async (file: File | undefined) => {
     if (!file) return
     try {
-      loadDesign(JSON.parse(await file.text()))
+      loadDesignFile(JSON.parse(await file.text()))
       requestAnimationFrame(() => fitView()) // after React Flow has drawn the new nodes
       setError(null)
     } catch (e) {
@@ -115,9 +115,15 @@ export default function App() {
             : <Palette />}
         <Splitter side="left" />
         <div className="center">
+          {!compare && !explainer && sketchKey && <div className="view-bar">
+            <div className="view-toggle sk" role="group" aria-label="Canvas view">
+              <button className={view === 'sim' ? 'on' : ''} aria-pressed={view === 'sim'} onClick={() => setView('sim')}>Simulate</button>
+              <button className={view === 'sketch' ? 'on' : ''} aria-pressed={view === 'sketch'} onClick={() => setView('sketch')}>Sketch</button>
+            </div>
+          </div>}
           {compare ? <CompareView /> : <main className="canvas">
-            <Canvas readOnly={explainer} />
-            <AlertLights />
+            {sketch ? <Suspense fallback={<p className="sketch__loading muted">Loading sketch…</p>}><SketchView /></Suspense>
+              : <><Canvas readOnly={explainer} /><AlertLights /></>}
           </main>}
           {terminal && <TerminalPanel onClose={() => setTerminal(false)} />}
         </div>
