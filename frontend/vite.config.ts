@@ -9,5 +9,6 @@ export default defineConfig({
   // serves files inside frontend/ unless they're listed here.
   server: { fs: { allow: ['.', '../lessons', '../explainers', '../quizzes', '../docs/study-notes.md', '../docs/study-notes_example.md', '../solutions'] } },
   // Vitest blanks CSS imports by default; registry.test.ts reads tokens.css (?raw) to check the tokens exist.
-  test: { css: { include: [/tokens\.css/] } },
+  // testTimeout: the lesson tests run the simulator for many steps; one took 5.7 s on a CI runner (default 5 s).
+  test: { css: { include: [/tokens\.css/] }, testTimeout: 30000 },
 })
