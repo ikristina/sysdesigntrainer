@@ -4,6 +4,7 @@ What's new in System Design Trainer, newest first. Full detail: `git log`.
 
 ## 2026-12-22
 
+- **Moving or resizing a region picks up the blocks under it.** Before, a block only joined a region or AZ when you dragged the block itself in, so a region dragged or stretched over it left it outside as far as the sim knew (no cross-region latency, not cut by a partition). Now any block whose center ends up inside the box joins it, and shrinking a box off a block lets it go.
 - **Copy diagram to sketch.** In Sketch mode, the **Copy diagram** button (top right) draws your Simulate diagram into the sketch: each block in its library shape at the same spot, regions as dashed frames, text notes as text, and every edge as an arrow attached to both blocks, so it follows when you move them. It adds to what you've drawn (placed to the right of it) and Ctrl/Cmd+Z undoes it.
 
 ## 2026-12-21

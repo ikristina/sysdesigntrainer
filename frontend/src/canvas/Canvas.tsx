@@ -2,7 +2,7 @@
 // we feed it nodes/edges from the store and handle drops from the palette.
 // readOnly (explainers): no dragging, connecting, selecting, deleting or dropping.
 import {
-  Background, BackgroundVariant, ConnectionMode, Controls, ReactFlow, useReactFlow, type XYPosition,
+  Background, BackgroundVariant, ConnectionMode, Controls, ReactFlow, useReactFlow, type NodeChangeset, type XYPosition,
 } from '@xyflow/react'
 import { useCallback, useEffect, useState, type DragEvent } from 'react'
 import { isContainer, type FlowNode } from '../design'
@@ -77,15 +77,52 @@ export function Canvas({ readOnly = false }: { readOnly?: boolean }) {
     addBlock(type, { x: pos.x - abs.x, y: pos.y - abs.y }, parent.id)
   }, [screenToFlowPosition, containerAt, getInternalNode, addBlock])
 
-  // After a drag, move the node into (or out of) whichever container its center is over.
-  const onNodeDragStop = useCallback((_: unknown, node: FlowNode) => {
-    const internal = getInternalNode(node.id)
-    if (!internal) return
+  // Center of a node in flow coordinates.
+  const centerOf = useCallback((id: string) => {
+    const internal = getInternalNode(id)
+    if (!internal) return undefined
     const { x, y } = internal.internals.positionAbsolute
-    const center = { x: x + (internal.measured.width ?? 0) / 2, y: y + (internal.measured.height ?? 0) / 2 }
-    const target = containerAt(center, node.id)
-    if ((target?.id ?? undefined) !== node.parentId) changeParent(node.id, target?.id ?? null)
-  }, [getInternalNode, containerAt, changeParent])
+    return { x: x + (internal.measured.width ?? 0) / 2, y: y + (internal.measured.height ?? 0) / 2 }
+  }, [getInternalNode])
+
+  // Move a node into (or out of) whichever container its center is over.
+  const reparent = useCallback((id: string) => {
+    const center = centerOf(id)
+    if (!center) return
+    const target = containerAt(center, id)
+    if ((target?.id ?? undefined) !== getInternalNode(id)?.internals.userNode.parentId) changeParent(id, target?.id ?? null)
+  }, [centerOf, containerAt, getInternalNode, changeParent])
+
+  // After a region/AZ is moved or resized, re-run the rule for every node now over it
+  // (so it adopts them) and for its own children (so a shrunk box releases them).
+  // Runs in an effect, after React Flow has taken in the new size and position.
+  // A fresh object each time, so the same box settling twice still re-runs the effect.
+  const [settled, setSettled] = useState<{ id: string }>()
+  useEffect(() => {
+    if (!settled) return
+    const box = getInternalNode(settled.id)
+    if (!box) return
+    const { x, y } = box.internals.positionAbsolute
+    const w = box.measured.width ?? 0, h = box.measured.height ?? 0
+    for (const n of useDesign.getState().nodes) {
+      if (n.id === settled.id) continue
+      const c = centerOf(n.id)
+      const over = c && c.x >= x && c.x <= x + w && c.y >= y && c.y <= y + h
+      if (over || n.parentId === settled.id) reparent(n.id)
+    }
+  }, [settled, getInternalNode, centerOf, reparent])
+
+  const onNodeDragStop = useCallback((_: unknown, node: FlowNode) => {
+    reparent(node.id)
+    if (node.type === 'container') setSettled({ id: node.id })
+  }, [reparent])
+
+  // A resize ends with a 'dimensions' change marked resizing: false.
+  const onNodesChangeAndResize = useCallback((changes: NodeChangeset<FlowNode>) => {
+    onNodesChange(changes)
+    const ended = changes.getByType('dimensions').find((c) => c.resizing === false)
+    if (ended && getInternalNode(ended.id)?.internals.userNode.type === 'container') setSettled({ id: ended.id })
+  }, [onNodesChange, getInternalNode])
 
   return (
     <ReactFlow
@@ -93,7 +130,7 @@ export function Canvas({ readOnly = false }: { readOnly?: boolean }) {
       edges={edges}
       nodeTypes={nodeTypes}
       edgeTypes={edgeTypes}
-      onNodesChange={onNodesChange}
+      onNodesChange={onNodesChangeAndResize}
       onEdgesChange={onEdgesChange}
       onConnect={onConnect}
       connectionMode={ConnectionMode.Loose} // every handle is a "source" (BlockNode); Loose lets them end edges too
